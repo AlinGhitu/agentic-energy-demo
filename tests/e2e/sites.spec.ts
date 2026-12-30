@@ -21,7 +21,7 @@ test("a tariff question reads the site's own figures and lands in the log", asyn
   await openWithKey(page, SUPPLIER);
   await ask(page, "Which tariff is cheapest at 300 kWh a month?");
   await expect(page.locator("#ns-msgs")).toContainText("Steady 12 is cheapest");
-  await expect(page.getByTestId("log-entry")).toContainText("estimate_cost (read)");
+  await expect(page.getByTestId("log-entry")).toContainText("Compared tariff costs at 300 kWh a month.");
   expect(JSON.stringify(requests[2]!.messages)).toContain("87.1");
 });
 
@@ -72,6 +72,9 @@ test("the installer gets the yearly usage from the supplier, only after consent"
   // What the supplier's agent saw is exactly the one shared field.
   const shared = requests[2]!.messages.findLast((message) => message.role === "tool")!.content!;
   expect(JSON.parse(shared).result).toEqual({ annual_kwh: 4090 });
+  await expect(page.getByRole("status").filter({ hasText: "kWp" })).toContainText("For 4,090 kWh a year, filled in by the assistant");
+  await expect(page.getByLabel("Yearly usage in kWh")).toHaveValue("4090");
+  await expect(page.getByTestId("log-entry").last()).toContainText("Asked Demo Energy Supplier, with your permission");
   expect(requests[1]!.tools!.map((tool) => tool.function.name).filter((name) => name.startsWith("website_"))).toEqual(["website_share_annual_usage"]);
 });
 
@@ -89,6 +92,7 @@ test("declining sends nothing to the supplier", async ({ page }) => {
   await page.locator(".ns-consent").getByRole("button", { name: "Decline" }).click();
   await expect(page.locator("#ns-msgs")).toContainText("What is your yearly usage in kWh?");
   expect(contacted).toEqual([]);
+  await expect(page.getByTestId("log-entry")).toContainText("Sent nothing to Demo Energy Supplier, because you declined.");
   expect(JSON.stringify(requests[1]!.messages)).toContain("The user declined");
 });
 
@@ -105,14 +109,64 @@ test("an unreachable supplier is reported to the agent", async ({ page }) => {
   expect(JSON.stringify(requests[1]!.messages)).toContain("Error from");
 });
 
+test("the focus follows each result on the portal", async ({ page }) => {
+  await page.goto(SUPPLIER);
+  await page.getByLabel("Meter reading in kWh").fill("4000");
+  await page.getByRole("button", { name: "Submit reading" }).click();
+  await expect(page.getByLabel("Meter reading in kWh")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Meter reading in kWh")).toHaveAccessibleDescription(/Last reading: 4,120 kWh.*already showed/);
+  await page.getByLabel("Meter reading in kWh").fill("4210");
+  await page.getByRole("button", { name: "Submit reading" }).click();
+  await expect(page.getByTestId("pending-reading").locator(".result")).toBeFocused();
+  await page.getByRole("button", { name: "Undo reading" }).click();
+  await expect(page.getByLabel("Meter reading in kWh")).toBeFocused();
+  await page.getByRole("button", { name: "Prepare change" }).click();
+  await expect(page.getByTestId("change-draft").locator(".result")).toBeFocused();
+  await page.getByRole("button", { name: "Review and sign" }).click();
+  await page.getByRole("button", { name: "Sign the change" }).click();
+  await expect(page.getByTestId("change-draft").locator(".result")).toBeFocused();
+  await expect(page.getByTestId("change-draft")).toContainText("signed");
+});
+
+test("the focus moves to the booked survey", async ({ page }) => {
+  await page.goto(INSTALLER);
+  let days = 7;
+  while ([0, 6].includes(new Date(`${inDays(days)}T12:00`).getDay())) days += 1;
+  await page.getByLabel("Survey date").fill(inDays(days));
+  await page.getByLabel("Name for this visit").fill("Blue house");
+  await page.getByRole("button", { name: "Book survey" }).click();
+  await page.getByRole("button", { name: "Book the survey" }).click();
+  await expect(page.getByTestId("booked-survey")).toBeFocused();
+});
+
 for (const url of [SUPPLIER, INSTALLER]) {
+  test(`${url} does not jump while it loads on a phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Slow scripts, so the page is painted before they run.
+    await page.route("**/*.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.continue();
+    });
+    await page.goto(url);
+    await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
+    const shift = await page.evaluate(() => new Promise<number>((resolve) => {
+      let total = 0;
+      const observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) total += (entry as unknown as { value: number }).value;
+      });
+      observer.observe({ type: "layout-shift", buffered: true });
+      setTimeout(() => resolve(total), 500);
+    }));
+    expect(shift).toBeLessThan(0.1);
+  });
+
   test(`${url} has no CSP violation and no WCAG A or AA finding`, async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
     await page.goto(url);
-    await expect(page.locator("#assistant-status")).toContainText("needs your AI provider key");
+    await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
     expect(errors).toEqual([]);

@@ -1,4 +1,4 @@
-import { addDays, isoDate, longDate, parseIsoDate, plainCopy, refuse, type ActionLogEntry, type Refusal } from "@demo/core";
+import { addDays, isoDate, longDate, parseIsoDate, plainCopy, refuse, shortDate, type ActionLogEntry, type Refusal } from "@demo/core";
 
 /** Invented planning figures: yearly output per installed kWp, and one panel's power. */
 const YIELD_KWH_PER_KWP = { low: 1000, high: 1200 };
@@ -21,6 +21,7 @@ const oneDecimal = (value: number) => Math.round(value * 10) / 10;
 /** The installer's page. Its forms and the agents' actions call these same methods. */
 export class Installer {
   estimate: SizeEstimate | null = null;
+  estimateFrom: "page" | "assistant" = "page";
   survey: Survey | null = null;
   log: ActionLogEntry[] = [];
 
@@ -56,19 +57,28 @@ export class Installer {
     };
   }
 
+  /** Work out a size and show it in the page's size card, with who asked for it. */
+  showEstimate(input: { annual_kwh: number }, from: "page" | "assistant"): SizeEstimate | Refusal {
+    const result = this.estimateSystemSize(input);
+    if ("reason" in result) return result;
+    this.estimate = result;
+    this.estimateFrom = from;
+    return result;
+  }
+
   /** Read-only check for a booking. The confirmation dialog shows its rows. */
   checkSurvey(input: { preferred_date: string; contact_label: string }): { ok: true; rows: Record<string, string> } | Refusal {
-    if (this.survey) return refuse(`A survey is already booked for ${this.survey.preferred_date}.`);
+    if (this.survey) return refuse(`A survey is already booked for ${shortDate(this.survey.preferred_date)}.`);
     const label = input.contact_label.trim();
-    if (!label) return refuse("The visit needs a short label.", "contact_label");
+    if (!label) return refuse("The visit needs a short name.", "contact_label");
     const date = parseIsoDate(input.preferred_date);
     if (!date) return refuse("The survey date is not a valid date.", "preferred_date");
     const { earliest_survey, latest_survey } = this.info();
     if (input.preferred_date < earliest_survey || input.preferred_date > latest_survey) {
-      return refuse(`Surveys can be booked between ${earliest_survey} and ${latest_survey}.`, "preferred_date");
+      return refuse(`Surveys can be booked between ${shortDate(earliest_survey)} and ${shortDate(latest_survey)}.`, "preferred_date");
     }
     if (date.getDay() === 0 || date.getDay() === 6) return refuse("Surveys run Monday to Friday.", "preferred_date");
-    return { ok: true, rows: { Date: longDate(input.preferred_date), "Label for the visit": label } };
+    return { ok: true, rows: { Date: shortDate(input.preferred_date), "Name for this visit": label } };
   }
 
   requestSiteSurvey(input: { preferred_date: string; contact_label: string }) {

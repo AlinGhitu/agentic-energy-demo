@@ -1,7 +1,15 @@
 ---
+import "@demo/core/base.css";
+import "@demo/core/assistant.css";
+import ActivityLog from "@demo/core/ActivityLog.vue";
 import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
 import config from "../../../../site.config.json";
+import PortalApp from "../components/PortalApp.vue";
+import { Portal } from "../domain/portal";
 const { name } = config.supplier;
+// The build writes the page's structure, so nothing moves when main.ts replaces it. Until
+// then it is inert, because its forms do not work yet.
+const portal = new Portal();
 ---
 <!doctype html>
 <html lang="en">
@@ -13,14 +21,19 @@ const { name } = config.supplier;
     <title>{name}</title>
   </head>
   <body>
-    <p class="demo-label">Demo site. The company, tariffs, meter and customer are invented.</p>
     <header>
-      <h1>{name}</h1>
-      <p>Your usage, contract and meter in one place. <a href="#assistant">Ask the assistant</a></p>
+      <p class="demo-label">Demo site. The company, tariffs, meter and customer are invented.</p>
+      <div class="masthead">
+        <h1>{name}</h1>
+        <p>See your usage and contract, send a meter reading or change tariff. <a href="#assistant">Ask the assistant</a></p>
+      </div>
     </header>
     <main>
-      <div id="portal"><p>Loading the portal. It needs JavaScript.</p></div>
-      <Assistant heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a switch." />
+      <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
+      <div id="portal" inert><PortalApp portal={portal} /></div>
+      <Assistant heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a tariff change.">
+        <div id="activity"><ActivityLog log={[]} /></div>
+      </Assistant>
     </main>
     <footer>Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
     <script src="../scripts/main.ts"></script>

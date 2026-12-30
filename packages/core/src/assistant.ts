@@ -1,6 +1,6 @@
 // Mounts the reference browser runtime. Adapted from templates/site.js of the
 // agentify-website skill (Apache-2.0, see vendor/agentify-website/LICENSE).
-import type { ActionRegistry, Effect } from "./actions";
+import { addToLog, type ActionLogEntry, type ActionRegistry, type Effect } from "./actions";
 
 export interface DialogWords {
   title: string;
@@ -24,6 +24,14 @@ export interface AssistantOptions {
   dialogs: Record<string, DialogWords>;
   /** The page's own read-only check for an irreversible action, as readable rows. */
   reviewDetails: (action: string, args: Record<string, unknown>) => ReviewDetails;
+  /** The page's log. Requests to partner sites are added to it. */
+  log: ActionLogEntry[];
+}
+
+interface PartnerRequest {
+  peerLabel: string;
+  peerOrigin: string;
+  requestText?: string;
 }
 
 interface Engine {
@@ -31,7 +39,8 @@ interface Engine {
   publisherFundedLLM?: boolean;
   byokKey?: string;
   onActionConfirm: (items: ReviewItem[]) => Promise<boolean>;
-  onConsent: (info: unknown) => Promise<string>;
+  onConsent: (info: PartnerRequest) => Promise<string>;
+  requestConsent: (info: PartnerRequest, composition?: unknown) => Promise<string>;
 }
 
 /** public/site-actions.js, which the runtime imports, hands its registry to this hook. */
@@ -59,17 +68,45 @@ export async function startAssistant(options: AssistantOptions): Promise<void> {
       keepFocusInChat();
       return decision;
     };
+    // This also sees the requests that "Always allow" lets through without a card.
+    const runtimeRequest = engine.requestConsent.bind(engine);
+    engine.requestConsent = async (info, composition) => {
+      const decision = await runtimeRequest(info, composition);
+      logPartnerRequest(options.log, info, decision);
+      return decision;
+    };
+    const messages = document.querySelector<HTMLElement>("#ns-msgs");
+    messages?.setAttribute("role", "log");
+    messages?.setAttribute("aria-live", "polite");
+    messages?.setAttribute("aria-label", "Conversation");
     const needsKey =
       !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
     status.textContent = needsKey
-      ? "The assistant needs your AI provider key. Add it in AI model settings below."
-      : "Assistant connected to this page.";
-    const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (!needsKey && first) first.textContent = options.greeting;
+      ? "To use the assistant, add your AI provider key in the settings below."
+      : "The assistant is ready.";
+    const first = messages?.querySelector(".ns-msg.bot");
+    if (first) first.textContent = options.greeting;
+    // The runtime repeats the status line's instruction here. Other hints, such as a failed
+    // sign-in, stay.
+    const hint = document.querySelector("#ns-profile-hint");
+    if (needsKey && hint?.textContent?.startsWith("To start,")) hint.textContent = "";
   } catch (error) {
     status.textContent = "The assistant could not load. You can still use the page directly.";
     console.error("Assistant startup failed", error);
   }
+}
+
+function logPartnerRequest(log: ActionLogEntry[], info: PartnerRequest, decision: string): void {
+  const allowed = decision === "allow";
+  const question = info.requestText ? `: “${info.requestText}”` : ".";
+  addToLog(log, {
+    summary: allowed
+      ? `Asked ${info.peerLabel}, with your permission${question}`
+      : `Sent nothing to ${info.peerLabel}, because you declined.`,
+    name: "partner request",
+    args: { site: info.peerOrigin, request: info.requestText ?? "" },
+    result: { decision },
+  });
 }
 
 async function review(
@@ -153,6 +190,8 @@ function focusConsentCard(): void {
   if (active && active !== document.body && !active.closest("#agent-app")) return;
   title.tabIndex = -1;
   title.focus();
+  // Focus alone can leave the card's buttons below the edge of the screen.
+  card.scrollIntoView({ block: "nearest" });
 }
 
 function keepFocusInChat(): void {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionLogEntry, ActionDefinition } from "@demo/core";
 import { registerLogged } from "@demo/core";
 import site from "../agent/site.json";
-import { supplierActions } from "../src/domain/actions";
+import { SUMMARIES, supplierActions } from "../src/domain/actions";
 import { Portal } from "../src/domain/portal";
 
 const NOW = new Date(2027, 0, 5, 12);
@@ -71,7 +71,10 @@ describe("tariff change", () => {
     const p = portal();
     const draft = p.prepareTariffChange({ tariff_id: "green-12", effective_date: "2027-01-19" }) as { draft_id: string };
     expect(p.draft?.state).toBe("draft");
-    expect(p.checkTariffChange(draft.draft_id)).toMatchObject({ ok: true, rows: { "New tariff": "Green Wind 12" } });
+    expect(p.checkTariffChange(draft.draft_id)).toMatchObject({ ok: true, rows: {
+      // 4090 * 0.269 + 12 * 9.20 = 1210.61 and 4090 * 0.285 + 12 * 6.90 = 1248.45
+      "New tariff": "Green Wind 12", "Starts on": "19 Jan 2027", "Yearly cost at 4,090 kWh": "€1,210.61, now €1,248.45",
+    } });
     expect(p.draft?.state).toBe("draft");
     expect(p.submitTariffChange(draft)).toMatchObject({ ok: true, state: "signed" });
     expect(p.submitTariffChange(draft)).toMatchObject({ ok: false });
@@ -117,8 +120,14 @@ describe("actions", () => {
   it("log each call with its arguments and result", async () => {
     const registered: ActionDefinition[] = [];
     const log: ActionLogEntry[] = [];
-    registerLogged({ register: (definition) => registered.push(definition) }, supplierActions(portal()), log);
+    registerLogged({ register: (definition) => registered.push(definition) }, supplierActions(portal()), log, SUMMARIES);
     await registered.find((a) => a.name === "estimate_cost")!.execute({ monthly_kwh: 0, tariff_ids: ["flex"] });
     expect(log).toMatchObject([{ id: 1, name: "estimate_cost", args: { monthly_kwh: 0 }, result: [{ eur_per_month: 6.9 }] }]);
+    expect(log[0]!.summary).toBe("Compared tariff costs at 0 kWh a month.");
+    await registered.find((a) => a.name === "submit_tariff_change")!.execute({ draft_id: "old" });
+    expect(log[0]!.summary).toBe("Changed nothing: This draft is no longer the current one. Prepare the change again.");
+  });
+  it("have a sentence each for the log", () => {
+    expect(Object.keys(SUMMARIES).sort()).toEqual(supplierActions(portal()).map((a) => a.name).sort());
   });
 });

@@ -6,13 +6,16 @@ const { heading, intro } = Astro.props;
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">{heading}</h2>
   <p>{intro}</p>
-  <p class="assistant-note">Your messages, and the demo data the assistant reads, go to the AI provider you choose below. Your key stays in this browser. You confirm anything that cannot be undone.</p>
+  <p class="assistant-note">Your messages and the demo data the assistant reads go to the AI provider you choose. Your key is saved in this browser and sent only to that provider. The assistant asks you before doing anything that can’t be undone.</p>
   <p id="assistant-status" role="status">Connecting the assistant…</p>
   <div id="agent-app">
     <div data-ns-slot="header"></div>
     <div class="assistant-panels">
       <div data-ns-slot="chat"></div>
-      <div data-ns-slot="agents"></div>
+      <div class="assistant-side">
+        <div data-ns-slot="agents"></div>
+        <slot />
+      </div>
     </div>
     <div data-ns-slot="settings"></div>
   </div>
