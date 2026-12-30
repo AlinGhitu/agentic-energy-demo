@@ -33,7 +33,7 @@ const providers = [
 
   <h2>What stays in this browser</h2>
   <p>If you set up the assistant, your browser saves your AI key, provider, model and display choices for this site. The key is sent only to that provider. This site sets no cookies.</p>
-  <button type="button" class="button" id="delete-saved">Delete saved data</button>
+  <button type="button" class="button" id="delete-saved" disabled>Delete saved data</button>
   <p id="delete-result" role="status"></p>
   <p>The button deletes the key and settings that your browser saved for this site. It does not cancel the key or delete anything your provider keeps. For that, use your account with the provider.</p>
 
@@ -48,7 +48,8 @@ const providers = [
 <script>
   // The runtime keeps the setup in localStorage, a copy per tab in sessionStorage, and on a
   // local server also in this cookie.
-  document.querySelector("#delete-saved")!.addEventListener("click", () => {
+  const button = document.querySelector<HTMLButtonElement>("#delete-saved")!;
+  button.addEventListener("click", () => {
     const result = document.querySelector("#delete-result")!;
     try {
       localStorage.clear();
@@ -59,4 +60,6 @@ const providers = [
       result.textContent = "This browser blocks saved data for this site, so there is nothing to delete.";
     }
   });
+  // Disabled until now, so an early click is not lost.
+  button.disabled = false;
 </script>

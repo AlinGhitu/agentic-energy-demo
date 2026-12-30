@@ -247,6 +247,11 @@ for (const url of [SUPPLIER, INSTALLER]) {
   test(`${url} explains its privacy and deletes what it saved`, async ({ page }) => {
     await scriptModel(page, []);
     await openWithKey(page, url);
+    // A slow script, so the click below comes before the button works.
+    await page.route("**/PrivacyNotice*.js", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
     await page.getByRole("contentinfo").getByRole("link", { name: "Privacy notice" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy notice");
     const saved = () => page.evaluate(() => [...Object.values(localStorage), ...Object.values(sessionStorage), document.cookie].join());

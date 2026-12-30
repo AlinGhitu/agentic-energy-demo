@@ -42,4 +42,5 @@ footer a { margin-left: 12px; }
 .notice h2 { margin-top: 40px; }
 .notice ul { margin: 0 0 12px; padding-left: 24px; }
 .notice li { padding-block: 4px; }
+.notice button:disabled { opacity: 0.5; cursor: default; }
 .notice #delete-result { margin-top: 12px; }
