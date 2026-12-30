@@ -1,4 +1,5 @@
-import { addDays, isoDate, longDate, parseIsoDate, plainCopy, refuse, shortDate, type ActionLogEntry, type Refusal } from "@demo/core";
+import { plainCopy, refuse, type ActionLogEntry, type Refusal } from "@demo/agent-adapter";
+import { addDays, isoDate, longDate, parseIsoDate, shortDate } from "@demo/core";
 
 /** Invented planning figures: yearly output per installed kWp, and one panel's power. */
 const YIELD_KWH_PER_KWP = { low: 1000, high: 1200 };

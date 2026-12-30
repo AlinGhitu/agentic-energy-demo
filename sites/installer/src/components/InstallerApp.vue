@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { nextTick, reactive, ref, watch } from "vue";
-import { grouped, openDialog, shortDate, type Refusal } from "@demo/core";
-import { SURVEY_DIALOG } from "../domain/actions";
+import { openDialog, type Refusal } from "@demo/agent-adapter";
+import { useAgentAction } from "@demo/agent-adapter/vue";
+import { grouped, shortDate } from "@demo/core";
+import { installerActions, SURVEY_DIALOG } from "../domain/actions";
 import { EXAMPLE_KWH, type Installer } from "../domain/installer";
 
 const { installer } = defineProps<{ installer: Installer }>();
+installerActions(installer).forEach(useAgentAction);
 const annualKwh = ref(EXAMPLE_KWH);
 const survey = reactive({ preferred_date: "", contact_label: "" });
 const sizeError = ref<Refusal | null>(null);

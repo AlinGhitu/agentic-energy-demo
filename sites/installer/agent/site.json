@@ -9,6 +9,6 @@
     "Can you install a heat pump?"
   ],
   "calls": ["supplier"],
-  "called_by": [],
-  "actions": ["get_installer_info", "estimate_system_size", "request_site_survey"]
+  "link_action": "get_installer_info",
+  "called_by": []
 }

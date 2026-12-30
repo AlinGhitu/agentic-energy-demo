@@ -1,5 +1,7 @@
-import { grouped, NO_INPUT, shortDate, type ActionDefinition, type Summaries } from "@demo/core";
+import { NO_INPUT, type ActionDefinition } from "@demo/agent-adapter";
+import { grouped, shortDate } from "@demo/core";
 import { METER, TARIFFS } from "./data";
+import { SIGN_DIALOG } from "./dialogs";
 import type { Portal } from "./portal";
 
 const DATE = { type: "string", format: "date" };
@@ -26,6 +28,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
       effect: "read",
       inputSchema: NO_INPUT,
       execute: () => portal.listTariffs(),
+      summary: () => "Read the tariff list.",
     },
     {
       name: "estimate_cost",
@@ -36,6 +39,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
         tariff_ids: { type: "array", items: TARIFF_ID, description: "Leave out to compare every tariff." },
       }),
       execute: (args) => portal.estimateCost(args),
+      summary: (args) => `Compared tariff costs at ${grouped(args.monthly_kwh)} kWh a month.`,
     },
     {
       name: "get_consumption",
@@ -47,6 +51,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
         to: { ...DATE, description: "Last day of the period." },
       }),
       execute: (args) => portal.getConsumption(args),
+      summary: () => "Read your monthly usage.",
     },
     {
       name: "project_next_bill",
@@ -54,6 +59,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
       effect: "read",
       inputSchema: NO_INPUT,
       execute: () => portal.projectNextBill(),
+      summary: (_args, bill) => `Estimated your next bill: €${bill.eur.toFixed(2)}.`,
     },
     {
       name: "get_invoices",
@@ -61,6 +67,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
       effect: "read",
       inputSchema: input([], { from: { ...DATE, description: "Leave out for all invoices." } }),
       execute: (args) => portal.getInvoices(args),
+      summary: () => "Read your invoices.",
     },
     {
       name: "get_contract",
@@ -68,6 +75,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
       effect: "read",
       inputSchema: NO_INPUT,
       execute: () => portal.getContract(),
+      summary: () => "Read your contract.",
     },
     {
       name: "submit_meter_reading",
@@ -79,6 +87,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
         date: { ...DATE, description: "The day it was read. Today, from website_get_contract, unless the visitor says otherwise." },
       }),
       execute: (args) => portal.submitMeterReading(args),
+      summary: (_args, reading) => `Submitted a reading of ${grouped(reading.index_kwh)} kWh for ${shortDate(reading.date)}. You can undo it.`,
     },
     {
       name: "prepare_tariff_change",
@@ -89,6 +98,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
         effective_date: { ...DATE, description: "At least the contract's notice_days after today." },
       }),
       execute: (args) => portal.prepareTariffChange(args),
+      summary: (_args, draft) => `Prepared a change to ${draft.tariff_name} from ${shortDate(draft.effective_date)}. It is not signed.`,
     },
     {
       name: "request_multisite_offer",
@@ -106,6 +116,7 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
         },
       }),
       execute: (args) => portal.requestMultisiteOffer(args),
+      summary: (_args, offer) => `Requested one offer for ${offer.sites.length} sites. You can undo it.`,
     },
     {
       name: "submit_tariff_change",
@@ -114,23 +125,14 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
       inputSchema: input(["draft_id"], {
         draft_id: { type: "string", maxLength: 60, description: "From website_prepare_tariff_change." },
       }),
+      confirm: { ...SIGN_DIALOG, review: (args) => portal.checkTariffChange(args.draft_id) },
       execute: (args) => portal.submitTariffChange(args),
+      summary: (_args, signed) => `Signed ${signed.tariff_name}, starts ${shortDate(signed.effective_date)}.`,
     },
-    { ...SHARE_ANNUAL_USAGE, execute: () => portal.shareAnnualUsage() },
+    {
+      ...SHARE_ANNUAL_USAGE,
+      execute: () => portal.shareAnnualUsage(),
+      summary: (_args, usage) => `Read your yearly usage: ${grouped(usage.annual_kwh)} kWh.`,
+    },
   ];
 }
-
-/** The page's log in the visitor's words. */
-export const SUMMARIES: Summaries = {
-  list_tariffs: () => "Read the tariff list.",
-  estimate_cost: (args) => `Compared tariff costs at ${grouped(args.monthly_kwh)} kWh a month.`,
-  get_consumption: () => "Read your monthly usage.",
-  project_next_bill: (_args, bill) => `Estimated your next bill: €${bill.eur.toFixed(2)}.`,
-  get_invoices: () => "Read your invoices.",
-  get_contract: () => "Read your contract.",
-  submit_meter_reading: (_args, reading) => `Submitted a reading of ${grouped(reading.index_kwh)} kWh for ${shortDate(reading.date)}. You can undo it.`,
-  prepare_tariff_change: (_args, draft) => `Prepared a change to ${draft.tariff_name} from ${shortDate(draft.effective_date)}. It is not signed.`,
-  request_multisite_offer: (_args, offer) => `Requested one offer for ${offer.sites.length} sites. You can undo it.`,
-  submit_tariff_change: (_args, signed) => `Signed ${signed.tariff_name}, starts ${shortDate(signed.effective_date)}.`,
-  share_annual_usage: (_args, usage) => `Read your yearly usage: ${grouped(usage.annual_kwh)} kWh.`,
-};

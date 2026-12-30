@@ -1,1 +1,1 @@
-{ "name": "@demo/core", "version": "0.0.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./ActivityLog.vue": "./src/ActivityLog.vue", "./assistant.css": "./src/assistant.css", "./base.css": "./src/base.css" } }
+{ "name": "@demo/core", "version": "0.0.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./base.css": "./src/base.css" } }

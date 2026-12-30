@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import site from "../agent/site.json";
-import { installerActions, SUMMARIES } from "../src/domain/actions";
+import { installerActions } from "../src/domain/actions";
 import { DISCLAIMER, Installer } from "../src/domain/installer";
 import { layOutPanels } from "../src/domain/roof";
 
@@ -77,9 +76,8 @@ describe("site survey", () => {
   });
 });
 
-it("publishes exactly the registered actions", () => {
+it("has a sentence for the log in every action, and only a survey needs a yes", () => {
   const actions = installerActions(installer());
-  expect(actions.map((a) => a.name).sort()).toEqual([...site.actions].sort());
-  expect(Object.keys(SUMMARIES).sort()).toEqual([...site.actions].sort());
+  expect(actions.filter((a) => !a.summary)).toEqual([]);
   expect(actions.filter((a) => a.effect !== "read").map((a) => a.name)).toEqual(["request_site_survey"]);
 });

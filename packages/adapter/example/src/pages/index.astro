@@ -1,0 +1,27 @@
+---
+import "@demo/agent-adapter/assistant.css";
+import ActivityLog from "@demo/agent-adapter/ActivityLog.vue";
+import Assistant from "@demo/agent-adapter/Assistant.astro";
+import RepairSlots from "../components/RepairSlots.vue";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Demo Bike Workshop</title>
+    <style is:global>
+      /* The adapter's styles read these. */
+      :root { --font: system-ui, sans-serif; --ink: #16233a; --muted: #4a5870; --line: #c3ccd8; --field: #6b7890; --brand: #0b5c4a; }
+      body { max-width: 1100px; margin: 0 auto; padding: 16px; font: 16px/1.5 var(--font); color: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <h1>Demo Bike Workshop</h1>
+    <div id="slots"><RepairSlots /></div>
+    <Assistant heading="Ask the workshop" intro="Find a free repair slot and book it.">
+      <div id="activity"><ActivityLog log={[]} /></div>
+    </Assistant>
+    <script src="../scripts/main.ts"></script>
+  </body>
+</html>

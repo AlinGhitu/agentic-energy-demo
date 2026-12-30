@@ -1,4 +1,5 @@
-import { addDays, grouped, isoDate, parseIsoDate, plainCopy, refuse, shortDate, type ActionLogEntry, type Refusal } from "@demo/core";
+import { plainCopy, refuse, type ActionLogEntry, type Refusal } from "@demo/agent-adapter";
+import { addDays, grouped, isoDate, parseIsoDate, shortDate } from "@demo/core";
 import { CONTRACT, KWH_BY_MONTH, METER, TARIFFS, type Tariff } from "./data";
 
 export interface Reading { meter_id: string; month: string; kwh: number; source: "smart"; unusual: boolean }

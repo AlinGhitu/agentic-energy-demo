@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ActionLogEntry, ActionDefinition } from "@demo/core";
-import { registerLogged } from "@demo/core";
-import site from "../agent/site.json";
-import { SUMMARIES, supplierActions } from "../src/domain/actions";
+import { PageActions, type ActionLogEntry, type RegisteredAction } from "@demo/agent-adapter";
+import { supplierActions } from "../src/domain/actions";
 import { Portal } from "../src/domain/portal";
 
 const NOW = new Date(2027, 0, 5, 12);
@@ -127,16 +125,17 @@ describe("multi-site offer", () => {
 });
 
 describe("actions", () => {
-  it("match the published list, and only signing is irreversible", () => {
+  it("ask the visitor before signing, and for nothing else", () => {
     const actions = supplierActions(portal());
-    expect(actions.map((a) => a.name).sort()).toEqual([...site.actions].sort());
     expect(actions.filter((a) => a.effect === "irreversible").map((a) => a.name)).toEqual(["submit_tariff_change"]);
     expect(actions.filter((a) => a.effect === "write").map((a) => a.name)).toEqual(["submit_meter_reading", "prepare_tariff_change", "request_multisite_offer"]);
   });
   it("log each call with its arguments and result", async () => {
-    const registered: ActionDefinition[] = [];
+    const registered: RegisteredAction[] = [];
     const log: ActionLogEntry[] = [];
-    registerLogged({ register: (definition) => registered.push(definition) }, supplierActions(portal()), log, SUMMARIES);
+    const page = new PageActions();
+    supplierActions(portal()).forEach((action) => page.add(action));
+    page.connect({ register: (definition) => registered.push(definition) }, log);
     await registered.find((a) => a.name === "estimate_cost")!.execute({ monthly_kwh: 0, tariff_ids: ["flex"] });
     expect(log).toMatchObject([{ id: 1, name: "estimate_cost", args: { monthly_kwh: 0 }, result: [{ eur_per_month: 6.9 }] }]);
     expect(log[0]!.summary).toBe("Compared tariff costs at 0 kWh a month.");
@@ -144,6 +143,6 @@ describe("actions", () => {
     expect(log[0]!.summary).toBe("Changed nothing: This draft is no longer the current one. Prepare the change again.");
   });
   it("have a sentence each for the log", () => {
-    expect(Object.keys(SUMMARIES).sort()).toEqual(supplierActions(portal()).map((a) => a.name).sort());
+    expect(supplierActions(portal()).filter((a) => !a.summary)).toEqual([]);
   });
 });

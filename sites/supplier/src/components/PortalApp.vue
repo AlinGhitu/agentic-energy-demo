@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from "vue";
-import { grouped, monthName, openDialog, shortDate, shortMonth, type Refusal } from "@demo/core";
+import { openDialog, type Refusal } from "@demo/agent-adapter";
+import { useAgentAction } from "@demo/agent-adapter/vue";
+import { grouped, monthName, shortDate, shortMonth } from "@demo/core";
 import { CONTRACT, METER, TARIFFS } from "../domain/data";
 import type { Portal } from "../domain/portal";
+import { supplierActions } from "../domain/actions";
 import { SIGN_DIALOG } from "../domain/dialogs";
 
 const { portal, example } = defineProps<{ portal: Portal; example: string }>();
+supplierActions(portal).forEach(useAgentAction);
 const readings = portal.readings();
 const highest = Math.max(...readings.map((reading) => reading.kwh));
 const unusual = readings.find((reading) => reading.unusual);

@@ -1,0 +1,18 @@
+{
+  "name": "@demo/agent-adapter",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./astro": "./src/astro.mjs",
+    "./vue": "./src/vue.ts",
+    "./Assistant.astro": "./src/Assistant.astro",
+    "./ActivityLog.vue": "./src/ActivityLog.vue",
+    "./assistant.css": "./src/assistant.css"
+  },
+  "dependencies": { "esbuild": "^0.28.2" },
+  "peerDependencies": { "astro": "^7.5.5", "vue": "^3.5.48" },
+  "peerDependenciesMeta": { "astro": { "optional": true }, "vue": { "optional": true } }
+}

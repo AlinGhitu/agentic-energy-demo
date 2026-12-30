@@ -1,4 +1,4 @@
-# Source of truth for @NETWORK@.network.json. scripts/build-site.mjs fills the @...@ markers,
+# Source of truth for @NETWORK@.network.json. The adapter fills the @...@ markers,
 # then the reference build script validates this file and publishes it as JSON.
 {
     "metadata": {

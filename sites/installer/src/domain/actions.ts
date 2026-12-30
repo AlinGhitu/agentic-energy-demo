@@ -1,4 +1,5 @@
-import { grouped, NO_INPUT, shortDate, type ActionDefinition, type DialogWords, type Summaries } from "@demo/core";
+import { NO_INPUT, type ActionDefinition, type DialogWords } from "@demo/agent-adapter";
+import { grouped, shortDate } from "@demo/core";
 import type { Installer } from "./installer";
 
 export const SURVEY_DIALOG: DialogWords = {
@@ -17,6 +18,7 @@ export function installerActions(installer: Installer): ActionDefinition[] {
       effect: "read",
       inputSchema: NO_INPUT,
       execute: () => installer.info(),
+      summary: () => "Read the services and the days a survey can be booked.",
     },
     {
       name: "estimate_system_size",
@@ -29,6 +31,7 @@ export function installerActions(installer: Installer): ActionDefinition[] {
         properties: { annual_kwh: { type: "number", minimum: 1, maximum: 1000000, description: "Yearly usage in kWh, from the visitor or the supplier." } },
       },
       execute: (args) => installer.showEstimate(args, "assistant"),
+      summary: (args, size) => `Estimated ${size.kwp_from} to ${size.kwp_to} kWp for ${grouped(args.annual_kwh)} kWh a year.`,
     },
     {
       name: "request_site_survey",
@@ -43,14 +46,9 @@ export function installerActions(installer: Installer): ActionDefinition[] {
           contact_label: { type: "string", minLength: 1, maxLength: 60, description: "A nickname for the visit, such as Blue house. Never an address, email or phone number." },
         },
       },
+      confirm: { ...SURVEY_DIALOG, review: (args) => installer.checkSurvey(args) },
       execute: (args) => installer.requestSiteSurvey(args),
+      summary: (_args, survey) => `Booked a survey for ${shortDate(survey.preferred_date)} (${survey.contact_label}).`,
     },
   ];
 }
-
-/** The page's log in the visitor's words. */
-export const SUMMARIES: Summaries = {
-  get_installer_info: () => "Read the services and the days a survey can be booked.",
-  estimate_system_size: (args, size) => `Estimated ${size.kwp_from} to ${size.kwp_to} kWp for ${grouped(args.annual_kwh)} kWh a year.`,
-  request_site_survey: (_args, survey) => `Booked a survey for ${shortDate(survey.preferred_date)} (${survey.contact_label}).`,
-};

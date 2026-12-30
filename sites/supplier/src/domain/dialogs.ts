@@ -1,4 +1,4 @@
-import type { DialogWords } from "@demo/core";
+import type { DialogWords } from "@demo/agent-adapter";
 
 export const SIGN_DIALOG: DialogWords = {
   title: "Sign this tariff change?",
