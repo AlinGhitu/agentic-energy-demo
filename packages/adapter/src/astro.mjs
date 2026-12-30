@@ -48,19 +48,19 @@ export default function agents(options) {
         actions.clear();
         globalThis[COLLECTOR] = actions;
       },
-      "astro:build:done": async ({ dir, logger }) => {
+      "astro:build:done": async ({ dir, pages, logger }) => {
         delete globalThis[COLLECTOR];
         if (!actions.size) {
           throw new Error("No page declares an agent action. Call useAgentAction or declareAgentAction in a part of the page that Astro renders at build.");
         }
-        await publish(options, root, fileURLToPath(dir), [...actions.values()], logger);
+        await publish(options, root, fileURLToPath(dir), [...actions.values()], pages.map((page) => `/${page.pathname}`), logger);
         logger.info(`Published ${actions.size} actions: ${[...actions.keys()].join(", ")}`);
       },
     },
   };
 }
 
-async function publish(options, root, out, actions, logger) {
+async function publish(options, root, out, actions, pages, logger) {
   const { name, network, frontMan, description, sampleQueries, theme, tags = [], values = {}, partners = [], linkAction, bridge } = options;
   const skill = path.resolve(root, options.skill);
   if (partners.length && !linkAction) throw new Error("A site with partners needs linkAction, the read action that returns their links.");
@@ -116,12 +116,12 @@ async function publish(options, root, out, actions, logger) {
   if (existsSync(path.join(out, "_headers"))) {
     logger.warn("Kept the site's own _headers file. Compare it with the one the adapter writes when there is none.");
   } else {
-    await writeFile(path.join(out, "_headers"), headers(network, partners));
+    await writeFile(path.join(out, "_headers"), headers(network, partners, pages));
   }
 }
 
 /** Netlify and Cloudflare Pages read this file. */
-function headers(network, partners) {
+function headers(network, partners, pages) {
   const open = ["agent-manifest.json", "agent-actions.json", `${network}.network.json`, "links.json", "agent-mcp.json", ".well-known/nsdeploy.json", ".well-known/nsdeploy-agent.json"];
   const loopback = partners.filter((origin) => origin.startsWith("http:"));
   const policy = [
@@ -132,7 +132,8 @@ function headers(network, partners) {
   ].join("; ");
   return `${[
     "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin",
-    `/\n  Content-Security-Policy: ${policy}`,
+    // Not on every path: the sandbox worker has its own policy, and partner sites load the bridge.
+    ...pages.map((page) => `${page}\n  Content-Security-Policy: ${policy}`),
     ...open.map((file) => `/${file}\n  Access-Control-Allow-Origin: *`),
     "/runtime/sandbox-worker.js\n  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'",
   ].join("\n")}\n`;

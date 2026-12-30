@@ -1,51 +1,28 @@
 ---
-import "@demo/core/base.css";
+import Page from "../layouts/Page.astro";
 import "@demo/agent-adapter/assistant.css";
-import "../styles/site.css";
-import { Font } from "astro:assets";
 import ActivityLog from "@demo/agent-adapter/ActivityLog.vue";
 import Assistant from "@demo/agent-adapter/Assistant.astro";
-import config from "../../../../site.config.json";
-import mark from "../assets/mark.svg?url";
 import PortalApp from "../components/PortalApp.vue";
 import { Portal } from "../domain/portal";
-const { name } = config.supplier;
 const example = `${import.meta.env.PUBLIC_INSTALLER_PAGE}#example`;
 // The build writes the page's structure, so nothing moves when main.ts replaces it. Until
 // then it is inert, because its forms do not work yet.
 const portal = new Portal();
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="description" content="A fictional energy supplier's customer portal with agents that run in your browser." />
-    <link rel="icon" type="image/svg+xml" href={mark} />
-    <Font cssVariable="--font" preload />
-    <title>{name}</title>
-  </head>
-  <body>
-    <header>
-      <p class="demo-label">Demo site. The company, tariffs, meter and customer are invented.</p>
-      <div class="wrap masthead">
-        <p class="site-name"><img src={mark} alt="" width="32" height="32" />{name}</p>
-        <nav aria-label="Page">
-          <a href="#usage">Usage</a>
-          <a href="#tariffs">Tariffs</a>
-          <a href="#reading">Meter reading</a>
-          <a class="button" href="#assistant">Ask the assistant</a>
-        </nav>
-      </div>
-    </header>
-    <main class="wrap">
-      <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
-      <div id="portal" inert><PortalApp portal={portal} example={example} /></div>
-      <Assistant heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a tariff change." reads="the demo data" example={example}>
-        <div id="activity"><ActivityLog log={[]} /></div>
-      </Assistant>
-    </main>
-    <footer class="wrap">Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
-    <script src="../scripts/main.ts"></script>
-  </body>
-</html>
+<Page description="A fictional energy supplier's customer portal with agents that run in your browser.">
+  <Fragment slot="nav">
+    <a href="#usage">Usage</a>
+    <a href="#tariffs">Tariffs</a>
+    <a href="#reading">Meter reading</a>
+    <a class="button" href="#assistant">Ask the assistant</a>
+  </Fragment>
+  <main class="wrap">
+    <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
+    <div id="portal" inert><PortalApp portal={portal} example={example} /></div>
+    <Assistant privacy="/privacy/" heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a tariff change." reads="the demo data" example={example}>
+      <div id="activity"><ActivityLog log={[]} /></div>
+    </Assistant>
+  </main>
+  <script src="../scripts/main.ts"></script>
+</Page>

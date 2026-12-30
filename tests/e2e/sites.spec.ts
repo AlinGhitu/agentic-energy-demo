@@ -244,6 +244,20 @@ for (const url of [SUPPLIER, INSTALLER]) {
     });
   }
 
+  test(`${url} explains its privacy and deletes what it saved`, async ({ page }) => {
+    await scriptModel(page, []);
+    await openWithKey(page, url);
+    await page.getByRole("contentinfo").getByRole("link", { name: "Privacy notice" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy notice");
+    const saved = () => page.evaluate(() => [...Object.values(localStorage), ...Object.values(sessionStorage), document.cookie].join());
+    expect(await saved()).toContain("scripted_stand_in_key");
+    await page.getByRole("button", { name: "Delete saved data" }).click();
+    await expect(page.getByRole("status")).toContainText("Deleted.");
+    expect(await saved()).not.toContain("scripted_stand_in_key");
+    await page.getByRole("link", { name: "Back to the site" }).click();
+    await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
+  });
+
   test(`${url} has no CSP violation and no WCAG A or AA finding`, async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (message) => {
@@ -251,8 +265,14 @@ for (const url of [SUPPLIER, INSTALLER]) {
     });
     await page.goto(url);
     await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+    const findings = async () => {
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
+    };
+    expect(await findings()).toEqual([]);
+    const response = await page.goto(new URL("/privacy/", url).href);
+    expect(response!.headers()["content-security-policy"]).toContain("script-src 'self'");
+    expect(await findings()).toEqual([]);
     expect(errors).toEqual([]);
   });
 }

@@ -1,0 +1,15 @@
+---
+import PrivacyNotice from "@demo/core/PrivacyNotice.astro";
+import config from "../../../../site.config.json";
+import Page from "../layouts/Page.astro";
+const { supplier, installer } = config;
+---
+<Page title="Privacy notice" description="What this demo site does with what you type, and how to delete what your browser saved.">
+  <a slot="nav" href="/">Back to the site</a>
+  <main class="wrap">
+    <PrivacyNotice siteName={supplier.name}>
+      <h2>What {installer.name} can get from here</h2>
+      <p>Its assistant can ask this site for one number: the demo customer’s yearly usage in kWh. It asks you each time. If you choose <strong>Always allow</strong>, it stops asking until you reload its page. The question goes to the AI provider you set up there, not to this site’s server. The number is invented and is the same for every visitor.</p>
+    </PrivacyNotice>
+  </main>
+</Page>
