@@ -67,8 +67,18 @@ function offerQuestions(): void {
   });
 }
 
+/** The developer view opens below the chat, often out of sight, so bring it into view. */
+function showDeveloperView(): void {
+  document.addEventListener("click", (event) => {
+    if (!(event.target as Element).closest("#agent-app .ns-devtoggle")) return;
+    // The runtime's handler on the button has already run.
+    document.querySelector('#agent-app[data-dev="true"] .ns-dev')?.scrollIntoView({ block: "nearest" });
+  });
+}
+
 export async function startAssistant(options: AssistantOptions): Promise<void> {
   offerQuestions();
+  showDeveloperView();
   const status = document.querySelector<HTMLElement>("#assistant-status")!;
   (globalThis as Record<string, unknown>)[ACTIONS_HOOK] = options.registerActions;
   const base = new URL("/", location.href).href;

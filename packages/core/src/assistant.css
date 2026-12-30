@@ -32,10 +32,43 @@
 /* Beside the chat: the agents at their own height, then the log, which scrolls. */
 .assistant-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 #agent-app.ns-composed-app .assistant-side { height: 720px; }
-#agent-app[data-dev="true"] [data-ns-slot="agents"] { flex: 2 1 0; }
 #agent-app [data-ns-slot="agents"] > .ns-agents { height: auto; }
 #agent-app .ns-anode .ns-aname { white-space: normal; overflow-wrap: anywhere; }
 #activity { flex: 1 1 0; min-height: 160px; overflow: auto; border: 1px solid var(--ns-border); border-radius: 12px; padding: 12px; background: var(--ns-bg); }
+
+/* Developer view: the runtime's agent graph does not fit beside the chat, so it gets the
+   full width below. The front agent is on top, and each agent under it is a card with what
+   it does and the tools it may use. */
+#agent-app[data-dev="true"] .assistant-side { display: contents; }
+#agent-app[data-dev="true"] #activity { height: 720px; box-sizing: border-box; }
+#agent-app[data-dev="true"] [data-ns-slot="agents"] { grid-column: 1 / -1; order: 1; }
+#agent-app[data-dev="true"] .ns-dev { height: auto; gap: 16px; overflow: visible; scroll-margin: 16px; }
+#agent-app :is(.ns-graph, .ns-log) { padding: 16px; background: var(--ns-bg); }
+#agent-app :is(.ns-graph, .ns-log) h3 { font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ns-fg); }
+#agent-app .ns-tree > li > .ns-tchildren {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+  align-items: start;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+#agent-app .ns-tree .ns-tchildren > li::before,
+#agent-app .ns-tree .ns-tchildren > li::after { content: none; }
+#agent-app .ns-tree > li > .ns-tchildren > li:has(> .agent) { padding: 12px; border: 1px solid var(--ns-border); border-radius: 10px; }
+/* The front agent's own tools and partner sites, in rows of their own. */
+#agent-app .ns-tree > li > .ns-tchildren > li:has(> .leaf) { grid-column: 1 / -1; }
+#agent-app .ns-tree > li > .ns-tchildren > li:has(> .active) { border-color: var(--ns-primary); }
+#agent-app .ns-tchildren .ns-tchildren { margin: 8px 0 0; padding: 0; border: 0; }
+#agent-app .ns-tbox { max-width: 100%; box-sizing: border-box; font-size: 13px; overflow-wrap: anywhere; }
+#agent-app .ns-tbox.agent { display: flex; flex-wrap: wrap; font-weight: 700; }
+#agent-app .ns-tchildren .ns-tbox.agent { margin: 0; padding: 0; border: 0; border-radius: 4px; }
+/* The runtime keeps each agent's description in a tooltip, which a phone never shows. */
+#agent-app .ns-tbox.agent::after { content: attr(title); flex-basis: 100%; font: 400 14px/1.5 var(--ns-font); color: var(--ns-muted); }
+#agent-app #ns-rows { max-height: 320px; margin-top: 8px; overflow: auto; }
+#agent-app #ns-rows:empty::after { content: "Nothing yet. Each step of a request is listed here."; font-size: 14px; color: var(--ns-muted); }
+#agent-app #ns-export { padding: 4px 10px; border: 1px solid var(--ns-border); border-radius: 8px; background: transparent; color: var(--ns-fg); font-size: 14px !important; }
 .activity h3 { margin: 0 0 8px; font-size: 16px; }
 .activity p { margin: 0; overflow-wrap: anywhere; }
 .activity ol { list-style: none; margin: 0; padding: 0; }
@@ -112,8 +145,8 @@ body > dialog button { margin-right: 8px; }
 @media (max-width: 760px) {
   .assistant-panels { grid-template-columns: minmax(0, 1fr); }
   #agent-app.ns-composed-app .assistant-side { height: auto; }
-  #agent-app[data-dev="true"] [data-ns-slot="agents"] { flex: none; height: 480px; }
   #activity { flex: none; max-height: 400px; }
+  #agent-app[data-dev="true"] #activity { height: auto; }
   /* Large enough to tap. */
   #agent-app :is(.ns-settings-body button, .ns-settings-body input, .ns-settings-body select, .ns-key-providers a, .ns-consent-actions button, .ns-inputbar button, .ns-inputbar input) { min-height: 44px; }
   #agent-app .ns-settings summary { padding-block: 12px; }
