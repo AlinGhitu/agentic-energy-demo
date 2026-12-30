@@ -1,0 +1,4 @@
+{
+  "supplier": { "name": "Demo Energy Supplier", "network": "energy_supplier", "localOrigin": "http://127.0.0.1:8080", "originVariable": "SUPPLIER_ORIGIN" },
+  "installer": { "name": "Demo Solar Installer", "network": "solar_installer", "localOrigin": "http://localhost:8081", "originVariable": "INSTALLER_ORIGIN" }
+}

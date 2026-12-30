@@ -1,0 +1,28 @@
+---
+import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
+import config from "../../../../site.config.json";
+const { name } = config.supplier;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content="A fictional energy supplier's customer portal with agents that run in your browser." />
+    <link rel="icon" href="data:," />
+    <title>{name}</title>
+  </head>
+  <body>
+    <p class="demo-label">Demo site. The company, tariffs, meter and customer are invented.</p>
+    <header>
+      <h1>{name}</h1>
+      <p>Your usage, contract and meter in one place. <a href="#assistant">Ask the assistant</a></p>
+    </header>
+    <main>
+      <div id="portal"><p>Loading the portal. It needs JavaScript.</p></div>
+      <Assistant heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a switch." />
+    </main>
+    <footer>Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
+    <script src="../scripts/main.ts"></script>
+  </body>
+</html>

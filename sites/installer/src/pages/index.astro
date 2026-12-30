@@ -1,0 +1,28 @@
+---
+import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
+import config from "../../../../site.config.json";
+const { name } = config.installer;
+---
+<!doctype html>
+<html lang="en" style="--brand: #8a3f12">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content="A fictional solar installer with agents that run in your browser." />
+    <link rel="icon" href="data:," />
+    <title>{name}</title>
+  </head>
+  <body>
+    <p class="demo-label">Demo site. The company and every figure are invented.</p>
+    <header>
+      <h1>{name}</h1>
+      <p>Roof solar, sized from the electricity you really use. <a href="#assistant">Ask the assistant</a></p>
+    </header>
+    <main>
+      <div id="installer"><p>Loading the page. It needs JavaScript.</p></div>
+      <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh." />
+    </main>
+    <footer>Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
+    <script src="../scripts/main.ts"></script>
+  </body>
+</html>

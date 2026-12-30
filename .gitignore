@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.generated/
+.astro/
+.cache/
+test-results/
+playwright-report/
+.env*

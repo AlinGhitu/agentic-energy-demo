@@ -1,0 +1,19 @@
+---
+interface Props { heading: string; intro: string }
+const { heading, intro } = Astro.props;
+---
+<!-- The runtime fills the data-ns-slot elements. -->
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">{heading}</h2>
+  <p>{intro}</p>
+  <p class="assistant-note">Your messages, and the demo data the assistant reads, go to the AI provider you choose below. Your key stays in this browser. You confirm anything that cannot be undone.</p>
+  <p id="assistant-status" role="status">Connecting the assistant…</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>

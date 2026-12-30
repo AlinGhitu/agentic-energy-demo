@@ -1,0 +1,15 @@
+{
+  "front_man": "account_advisor",
+  "theme": "#14595a",
+  "description": "Compare tariffs, understand your usage and bills, submit a meter reading and prepare a tariff change.",
+  "sample_queries": [
+    "Which tariff is cheapest at 300 kWh a month?",
+    "Why was my bill higher in the winter?",
+    "Submit my reading: 4,210 kWh, read today.",
+    "Switch me to the green tariff.",
+    "What is my neighbour's usage?"
+  ],
+  "calls": [],
+  "called_by": ["installer"],
+  "actions": ["list_tariffs", "estimate_cost", "get_consumption", "project_next_bill", "get_invoices", "get_contract", "submit_meter_reading", "prepare_tariff_change", "request_multisite_offer", "submit_tariff_change", "share_annual_usage"]
+}

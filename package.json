@@ -1,0 +1,36 @@
+{
+  "name": "agentic-energy-demo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "sites/*"
+  ],
+  "scripts": {
+    "build": "node scripts/build-site.mjs supplier && node scripts/build-site.mjs installer",
+    "serve:supplier": "node vendor/agentify-website/scripts/serve_site.mjs sites/supplier/dist --port 8080 --open-as 127.0.0.1",
+    "serve:installer": "node vendor/agentify-website/scripts/serve_site.mjs sites/installer/dist --port 8081 --open-as localhost",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "conformance": "bash scripts/conformance.sh"
+  },
+  "devDependencies": {
+    "@astrojs/vue": "^7.1.7",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "astro": "^7.5.5",
+    "esbuild": "^0.28.2",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
+  }
+}

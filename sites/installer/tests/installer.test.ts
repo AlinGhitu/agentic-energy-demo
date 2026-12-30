@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import site from "../agent/site.json";
+import { installerActions } from "../src/domain/actions";
+import { DISCLAIMER, Installer } from "../src/domain/installer";
+
+// A Tuesday.
+const installer = () => new Installer("https://supplier.example/", () => new Date(2027, 0, 5, 12));
+
+describe("system size", () => {
+  it("turns 4,090 kWh into the range worked out by hand", () => {
+    // 4090/1200 = 3.41 kWp and 4090/1000 = 4.09 kWp, over 0.44 kWp panels: 7.7 and 9.3
+    expect(installer().estimateSystemSize({ annual_kwh: 4090 })).toEqual({
+      annual_kwh: 4090, kwp_from: 3.4, kwp_to: 4.1, panels_from: 8, panels_to: 10, disclaimer: DISCLAIMER,
+    });
+    expect(installer().estimateSystemSize({ annual_kwh: 0 })).toMatchObject({ ok: false });
+  });
+});
+
+describe("site survey", () => {
+  it("books once, with a trimmed label", () => {
+    const i = installer();
+    expect(i.requestSiteSurvey({ preferred_date: "2027-01-08", contact_label: " Blue house " })).toMatchObject({ ok: true, contact_label: "Blue house" });
+    expect(i.requestSiteSurvey({ preferred_date: "2027-01-11", contact_label: "Again" })).toMatchObject({ ok: false });
+    expect(i.survey?.preferred_date).toBe("2027-01-08");
+  });
+  it("refuses weekends, days outside the window and an empty label", () => {
+    const i = installer();
+    for (const date of ["2027-01-07", "2027-01-09", "2027-01-10", "2027-03-08", "2027-02-30"]) {
+      expect(i.checkSurvey({ preferred_date: date, contact_label: "Home" })).toMatchObject({ ok: false, field: "preferred_date" });
+    }
+    expect(i.checkSurvey({ preferred_date: "2027-01-08", contact_label: "  " })).toMatchObject({ ok: false, field: "contact_label" });
+    expect(i.survey).toBeNull();
+  });
+});
+
+it("publishes exactly the registered actions", () => {
+  const actions = installerActions(installer());
+  expect(actions.map((a) => a.name).sort()).toEqual([...site.actions].sort());
+  expect(actions.filter((a) => a.effect !== "read").map((a) => a.name)).toEqual(["request_site_survey"]);
+});

@@ -1,0 +1,14 @@
+{
+  "front_man": "solar_advisor",
+  "theme": "#8a3f12",
+  "description": "Get a rough solar system size from your yearly usage and book a site survey.",
+  "sample_queries": [
+    "What system size do I need?",
+    "I use 4,000 kWh a year. How many panels is that?",
+    "Book a survey next Tuesday for the blue house.",
+    "Can you install a heat pump?"
+  ],
+  "calls": ["supplier"],
+  "called_by": [],
+  "actions": ["get_installer_info", "estimate_system_size", "request_site_survey"]
+}

@@ -1,0 +1,103 @@
+# Source of truth for @NETWORK@.network.json. scripts/build-site.mjs fills the @...@ markers,
+# then the reference build script validates this file and publishes it as JSON.
+{
+    "metadata": {
+        "description": "Compare tariffs, understand your usage and bills, submit a meter reading and prepare a tariff change.",
+        "sample_queries": @SAMPLE_QUERIES@
+    },
+    "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
+    "max_steps": 10,
+    "cruse": { "version": 1 },
+    "commondefs": {
+        "replacement_strings": {
+            "site_name": "@SITE_NAME@",
+            "grounding_rules": """
+@GROUNDING_RULES@
+This is a demo with one invented customer. It has no payments, no gas, no outage reports and no data about anyone else.
+""",
+            "specialist_rules": """
+Your answer goes to the site's assistant, not to the visitor. Return the facts and any missing details as short plain text.
+""",
+            "cruse_rules": """
+@CRUSE_RULES@
+"""
+        }
+    },
+    "tools": [
+        {
+            "name": "account_advisor",
+            "function": {
+                "description": "Helps a customer of @SITE_NAME@ with tariffs, usage, bills, meter readings and contract changes. Another site can ask it for the yearly usage.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "request": { "type": "string", "description": "The request in plain language." } },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are the assistant on the {site_name} website. You help a customer with electricity tariffs, usage, bills, meter readings and contract changes.
+{grounding_rules}
+How to work:
+- Ask tariff_agent about tariffs and price comparisons, consumption_agent about usage, bills and meter readings, and contract_agent about the contract, switching tariff and offers for several sites. They cannot see this chat, so put every detail in the request.
+- When only the yearly usage is asked for, call website_share_annual_usage yourself and give that one number. Share nothing else about the account with another site.
+- After preparing a switch, say what the draft contains and that it is not signed. Ask for signing only when the visitor says so, and pass on the draft_id.
+{cruse_rules}
+""",
+            "tools": ["website_share_annual_usage", "tariff_agent", "consumption_agent", "contract_agent"]
+        },
+        {
+            "name": "tariff_agent",
+            "function": {
+                "description": "Explains the tariffs and compares what they cost for a monthly usage.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "request": { "type": "string", "description": "The question, with the monthly kWh if known." } },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You compare electricity tariffs for the {site_name} assistant.
+{grounding_rules}
+{specialist_rules}
+Take every cost from website_estimate_cost. If no monthly usage is given, ask for it in your answer.
+""",
+            "tools": ["website_list_tariffs", "website_estimate_cost"]
+        },
+        {
+            "name": "consumption_agent",
+            "function": {
+                "description": "Reads monthly usage and invoices, explains unusual months, estimates the next bill and submits a meter reading.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "request": { "type": "string", "description": "The question, or the number on the meter and the day it was read." } },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You explain electricity usage and bills for the {site_name} assistant.
+{grounding_rules}
+{specialist_rules}
+Name the month and the kWh behind each explanation. You can see that a month is unusual, not why: say so.
+""",
+            "tools": ["website_get_contract", "website_get_consumption", "website_get_invoices", "website_project_next_bill", "website_submit_meter_reading"]
+        },
+        {
+            "name": "contract_agent",
+            "function": {
+                "description": "Reads the contract, prepares and signs a tariff change, and requests one offer for several sites.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "request": { "type": "string", "description": "The change, with the tariff and start date, the draft_id to sign, or each site's label and yearly kWh." } },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You handle the contract for the {site_name} assistant.
+{grounding_rules}
+{specialist_rules}
+Being asked to switch means prepare a draft, not sign it. Without a start date, use the earliest one the notice period allows. Always return the draft_id.
+""",
+            "tools": ["website_get_contract", "website_list_tariffs", "website_prepare_tariff_change", "website_submit_tariff_change", "website_request_multisite_offer"]
+        }
+    ]
+}
