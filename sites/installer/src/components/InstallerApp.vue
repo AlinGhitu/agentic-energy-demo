@@ -2,10 +2,10 @@
 import { nextTick, reactive, ref, watch } from "vue";
 import { grouped, openDialog, shortDate, type Refusal } from "@demo/core";
 import { SURVEY_DIALOG } from "../domain/actions";
-import type { Installer } from "../domain/installer";
+import { EXAMPLE_KWH, type Installer } from "../domain/installer";
 
 const { installer } = defineProps<{ installer: Installer }>();
-const annualKwh = ref(3500);
+const annualKwh = ref(EXAMPLE_KWH);
 const survey = reactive({ preferred_date: "", contact_label: "" });
 const sizeError = ref<Refusal | null>(null);
 const surveyError = ref<Refusal | null>(null);

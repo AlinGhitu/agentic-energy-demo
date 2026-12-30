@@ -97,7 +97,7 @@ function undoOffer(token: string) {
       <section id="tariffs" aria-labelledby="tariffs-heading">
         <h2 id="tariffs-heading">{{ tariffs.saving_eur > 0 ? `${tariffs.cheapest} would cost you €${tariffs.saving_eur} less a year` : "You are on the cheapest tariff for your usage" }}</h2>
         <p>You are on {{ contract.tariff_name }} since {{ shortDate(CONTRACT.start) }}, with {{ contract.notice_days }} days' notice.</p>
-        <div class="tariff-table" role="region" aria-labelledby="tariffs-heading" tabindex="0">
+        <div class="tariff-table" role="region" aria-label="Tariff comparison" tabindex="0">
           <table>
             <thead><tr><th scope="col">Tariff</th><th scope="col">€ a year at your usage</th><th scope="col">€ per kWh</th><th scope="col">€ standing, monthly</th></tr></thead>
             <tbody>

@@ -8,14 +8,15 @@
 .meter { background: var(--surface); border-radius: var(--radius); padding: clamp(20px, 3.4vw, 44px); }
 .meter h1 { font-size: clamp(28px, 3.2vw, 36px); line-height: 1.15; font-weight: 600; margin-bottom: 24px; }
 .meter-row { display: flex; flex-wrap: wrap; gap: 20px 56px; align-items: flex-end; justify-content: space-between; }
-.reading { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
-.wheels { display: flex; gap: 6px; }
+/* Sized so "kWh" stays beside the wheels at 320px, in the fallback font too. */
+.reading { --wheel: clamp(32px, 10.2vw, 104px); display: flex; gap: clamp(8px, 2vw, 20px); align-items: flex-end; }
+.wheels { display: flex; gap: clamp(3px, 1vw, 6px); }
 .wheel {
-  display: grid; place-items: center; width: clamp(40px, 8vw, 104px); height: clamp(60px, 11.5vw, 148px); border-radius: var(--radius);
-  background: var(--ink); color: #fff; font-size: clamp(42px, 9vw, 116px); font-weight: 600; line-height: 1;
+  display: grid; place-items: center; width: var(--wheel); height: calc(var(--wheel) * 1.42); border-radius: var(--radius);
+  background: var(--ink); color: #fff; font-size: calc(var(--wheel) * 1.1); font-weight: 600; line-height: 1;
   box-shadow: inset 0 12px 10px -8px #0008, inset 0 -12px 10px -8px #0008;
 }
-.unit { font-size: 36px; font-weight: 600; line-height: 1; }
+.unit { font-size: clamp(26px, 7.4vw, 36px); font-weight: 600; line-height: 1; }
 .meter-row p { flex: 1 1 260px; max-width: 34ch; margin: 0; font-size: 19px; }
 
 .chart { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; align-items: end; }
@@ -26,14 +27,22 @@
 .chart .unusual .bar { background: var(--alert); }
 
 .tariff-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-.tariff-table { overflow-x: auto; }
-.tariff-table table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+/* If large text makes the table scroll, a shadow marks the side with more columns. */
+.tariff-table {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--paper) 40%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--paper) 40%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, #16233a59, transparent) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, #16233a59, transparent) right / 14px 100% no-repeat scroll;
+}
+.tariff-table table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
 .tariff-table :is(th, td) { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: right; }
 .tariff-table th:first-child { width: 44%; text-align: left; }
 .tariff-table thead th { vertical-align: bottom; font-size: 14px; font-weight: 600; }
 .tariff-table tbody th { font-weight: 500; }
 .tariff-table .cost { font-weight: 700; }
-.tariff-table tr.current > * { background: #dce6ed; }
+.tariff-table tr.current > * { background: #0b5c8a1a; }
 .tariff-table tr.current th { font-weight: 700; }
 
 .ask-box { background: var(--ink); color: #fff; padding: 28px; border-radius: var(--radius); display: flex; flex-direction: column; gap: 14px; }
@@ -50,5 +59,7 @@
 @media (max-width: 600px) {
   .chart { gap: 3px; }
   .chart li { font-size: 13px; }
-  .tariff-table th:first-child { width: 34%; }
+  .tariff-table table { font-size: 15px; }
+  .tariff-table :is(th, td) { padding-inline: 4px; }
+  .tariff-table th:first-child { width: auto; }
 }

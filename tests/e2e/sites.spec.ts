@@ -152,6 +152,18 @@ test("the meter shows the yearly usage and links to the example", async ({ page 
   await expect(page.getByRole("heading", { name: /Recorded example/ })).toBeInViewport();
 });
 
+test("a phone shows the whole tariff table and keeps kWh beside the meter", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(SUPPLIER);
+    const hidden = await page.getByRole("region", { name: "Tariff comparison" }).evaluate((box) => box.scrollWidth - box.clientWidth);
+    expect(hidden).toBe(0);
+    const [wheels, unit] = [await page.locator(".wheels").boundingBox(), await page.locator(".unit").boundingBox()];
+    expect(unit!.x).toBeGreaterThan(wheels!.x + wheels!.width);
+    expect(unit!.x + unit!.width).toBeLessThan(width - 32);
+  }
+});
+
 test("the roof is redrawn from the size form and stays the same size", async ({ page }) => {
   await page.goto(INSTALLER);
   const roof = page.locator("#roof");
@@ -185,25 +197,30 @@ test("the focus moves to the booked survey", async ({ page }) => {
 });
 
 for (const url of [SUPPLIER, INSTALLER]) {
-  test(`${url} does not jump while it loads on a phone`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    // Slow scripts, so the page is painted before they run.
-    await page.route("**/*.js", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.continue();
+  for (const width of [320, 390]) {
+    test(`${url} does not jump while it loads at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      // Slow scripts and slower fonts, so the page is painted before either arrives.
+      for (const [files, delay] of [["**/*.js", 300], ["**/*.woff2", 1500]] as const) {
+        await page.route(files, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          await route.continue();
+        });
+      }
+      await page.goto(url);
+      await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
+      await page.evaluate(() => document.fonts.ready);
+      const shift = await page.evaluate(() => new Promise<number>((resolve) => {
+        let total = 0;
+        const observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) total += (entry as unknown as { value: number }).value;
+        });
+        observer.observe({ type: "layout-shift", buffered: true });
+        setTimeout(() => resolve(total), 500);
+      }));
+      expect(shift).toBeLessThan(0.1);
     });
-    await page.goto(url);
-    await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
-    const shift = await page.evaluate(() => new Promise<number>((resolve) => {
-      let total = 0;
-      const observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) total += (entry as unknown as { value: number }).value;
-      });
-      observer.observe({ type: "layout-shift", buffered: true });
-      setTimeout(() => resolve(total), 500);
-    }));
-    expect(shift).toBeLessThan(0.1);
-  });
+  }
 
   test(`${url} has no CSP violation and no WCAG A or AA finding`, async ({ page }) => {
     const errors: string[] = [];

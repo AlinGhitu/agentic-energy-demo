@@ -19,6 +19,9 @@ export interface SizeEstimate {
 }
 export interface Survey { confirmation: string; preferred_date: string; contact_label: string }
 
+const isWeekend = (date: Date) => date.getDay() === 0 || date.getDay() === 6;
+/** The date itself, or the nearest weekday after it (step 1) or before it (step -1). */
+const toWeekday = (date: Date, step: 1 | -1): Date => (isWeekend(date) ? toWeekday(addDays(date, step), step) : date);
 const oneDecimal = (value: number) => Math.round(value * 10) / 10;
 
 /** The installer's page. Its forms and the agents' actions call these same methods. */
@@ -39,8 +42,8 @@ export class Installer {
       today_long: longDate(isoDate(this.now())),
       services: ["roof solar panel systems", "site surveys"],
       survey_days: "Monday to Friday",
-      earliest_survey: isoDate(addDays(this.now(), SURVEY_DAYS.first)),
-      latest_survey: isoDate(addDays(this.now(), SURVEY_DAYS.last)),
+      earliest_survey: isoDate(toWeekday(addDays(this.now(), SURVEY_DAYS.first), 1)),
+      latest_survey: isoDate(toWeekday(addDays(this.now(), SURVEY_DAYS.last), -1)),
       partner_supplier_page: this.supplierPage,
       booked_survey: plainCopy(this.survey),
     };
@@ -80,7 +83,7 @@ export class Installer {
     if (input.preferred_date < earliest_survey || input.preferred_date > latest_survey) {
       return refuse(`Surveys can be booked between ${shortDate(earliest_survey)} and ${shortDate(latest_survey)}.`, "preferred_date");
     }
-    if (date.getDay() === 0 || date.getDay() === 6) return refuse("Surveys run Monday to Friday.", "preferred_date");
+    if (isWeekend(date)) return refuse("Surveys run Monday to Friday.", "preferred_date");
     return { ok: true, rows: { Date: shortDate(input.preferred_date), "Name for this visit": label } };
   }
 

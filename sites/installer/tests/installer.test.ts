@@ -59,6 +59,14 @@ describe("site survey", () => {
     expect(i.requestSiteSurvey({ preferred_date: "2027-01-11", contact_label: "Again" })).toMatchObject({ ok: false });
     expect(i.survey?.preferred_date).toBe("2027-01-08");
   });
+  it("starts and ends the bookable days on a weekday", () => {
+    // 30 Dec 2026 is a Wednesday: 3 days later is a Saturday and 60 days later a Sunday.
+    const i = new Installer("https://supplier.example/", () => new Date(2026, 11, 30, 12));
+    expect(i.info()).toMatchObject({ earliest_survey: "2027-01-04", latest_survey: "2027-02-26" });
+    for (const date of ["2027-01-04", "2027-02-26"]) {
+      expect(i.checkSurvey({ preferred_date: date, contact_label: "Home" })).toMatchObject({ ok: true });
+    }
+  });
   it("refuses weekends, days outside the window and an empty label", () => {
     const i = installer();
     for (const date of ["2027-01-07", "2027-01-09", "2027-01-10", "2027-03-08", "2027-02-30"]) {
