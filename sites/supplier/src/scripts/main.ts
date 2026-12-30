@@ -9,7 +9,7 @@ import { Portal } from "../domain/portal";
 // One reactive portal, shared by the page and the agents.
 const portal = reactive(new Portal()) as Portal;
 const root = document.querySelector<HTMLElement>("#portal")!;
-createApp(PortalApp, { portal }).mount(root);
+createApp(PortalApp, { portal, example: `${import.meta.env.PUBLIC_INSTALLER_PAGE}#example` }).mount(root);
 root.inert = false;
 createApp(ActivityLog, { log: portal.log }).mount("#activity");
 

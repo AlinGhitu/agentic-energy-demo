@@ -1,6 +1,6 @@
 {
   "front_man": "account_advisor",
-  "theme": "#14595a",
+  "theme": "#0b5c8a",
   "description": "Compare tariffs, understand your usage and bills, submit a meter reading and prepare a tariff change.",
   "sample_queries": [
     "Which tariff is cheapest at 300 kWh a month?",

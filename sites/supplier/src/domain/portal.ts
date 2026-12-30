@@ -13,6 +13,7 @@ const MAX_INDEX_JUMP_KWH = 3000;
 const MAX_CHANGE_DAYS = 90;
 
 const cents = (value: number) => Math.round(value * 100) / 100;
+const eurPerMonth = (tariff: Tariff, kwh: number) => tariff.unit_price_eur_per_kwh * kwh + tariff.standing_charge_eur_per_month;
 
 /**
  * The customer portal. The page's forms and the agents' actions call these same
@@ -40,7 +41,7 @@ export class Portal {
     const ids = input.tariff_ids?.length ? input.tariff_ids : TARIFFS.map((tariff) => tariff.id);
     return TARIFFS.filter((tariff) => ids.includes(tariff.id))
       .map((tariff) => {
-        const perMonth = tariff.unit_price_eur_per_kwh * input.monthly_kwh + tariff.standing_charge_eur_per_month;
+        const perMonth = eurPerMonth(tariff, input.monthly_kwh);
         return {
           tariff_id: tariff.id,
           name: tariff.name,
@@ -49,6 +50,22 @@ export class Portal {
         };
       })
       .sort((a, b) => a.eur_per_month - b.eur_per_month);
+  }
+
+  /**
+   * Every tariff at this customer's own yearly usage, cheapest first, and what the cheapest
+   * would save in whole euros. The saving comes from unrounded costs.
+   */
+  compareTariffs() {
+    const monthlyKwh = this.annualKwh() / 12;
+    const rows = this.estimateCost({ monthly_kwh: monthlyKwh }).map((cost) => ({
+      ...cost,
+      ...TARIFFS.find((tariff) => tariff.id === cost.tariff_id)!,
+      current: cost.tariff_id === this.contract.tariff_id,
+    }));
+    const [cheapest, current] = [rows[0]!, rows.find((row) => row.current)!];
+    const saving = 12 * (eurPerMonth(current, monthlyKwh) - eurPerMonth(cheapest, monthlyKwh));
+    return { rows, cheapest: cheapest.name, saving_eur: Math.round(saving) };
   }
 
   /** The last 12 full months, oldest first. */

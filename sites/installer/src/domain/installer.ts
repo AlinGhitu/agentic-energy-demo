@@ -6,6 +6,9 @@ const PANEL_KWP = 0.44;
 const SURVEY_DAYS = { first: 3, last: 60 };
 export const DISCLAIMER = "Demo estimate from invented planning figures, not an offer. A survey is needed for a real size.";
 
+/** The yearly usage in the recorded example, and on the roof before any estimate. */
+export const EXAMPLE_KWH = 4090;
+
 export interface SizeEstimate {
   annual_kwh: number;
   kwp_from: number;

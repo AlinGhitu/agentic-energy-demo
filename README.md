@@ -67,3 +67,4 @@ apply the `_headers` file, as Netlify and Cloudflare Pages do.
 ## Licence
 
 MIT, see `LICENSE`. `vendor/agentify-website`, and the files that say they are adapted from it, are Apache-2.0.
+The fonts, Barlow and Archivo, are OFL-1.1 and come from their `@fontsource` packages.

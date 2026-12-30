@@ -128,6 +128,51 @@ test("the focus follows each result on the portal", async ({ page }) => {
   await expect(page.getByTestId("change-draft")).toContainText("signed");
 });
 
+test("an example question fills the chat box and sends nothing", async ({ page }) => {
+  const requests = await scriptModel(page, []);
+  await openWithKey(page, SUPPLIER);
+  await page.getByRole("button", { name: "Which tariff is cheapest for me?" }).click();
+  await expect(page.locator("#ns-input")).toBeFocused();
+  await expect(page.locator("#ns-input")).toHaveValue("Which tariff is cheapest for me?");
+  await expect(page.locator("#ns-input")).toBeInViewport();
+  await page.goto(INSTALLER);
+  await page.locator("#ns-input").waitFor();
+  await page.getByRole("link", { name: "Ask my supplier" }).click();
+  await expect(page.locator("#ns-input")).toBeFocused();
+  await expect(page.locator("#ns-input")).toHaveValue(/What system size do I need/);
+  expect(requests).toEqual([]);
+});
+
+test("the meter shows the yearly usage and links to the example", async ({ page }) => {
+  await page.goto(SUPPLIER);
+  await expect(page.getByRole("img", { name: "4,090 kilowatt hours" })).toHaveText(/04090\s*kWh/);
+  await expect(page.getByRole("heading", { name: "Steady 12 would cost you €75 less a year" })).toBeVisible();
+  await page.locator(".ask-box").getByRole("link", { name: "See a recorded example" }).click();
+  await expect(page).toHaveURL(`${INSTALLER}#example`);
+  await expect(page.getByRole("heading", { name: /Recorded example/ })).toBeInViewport();
+});
+
+test("the roof is redrawn from the size form and stays the same size", async ({ page }) => {
+  await page.goto(INSTALLER);
+  const roof = page.locator("#roof");
+  await expect(roof).toContainText("Example: 8 to 10 panels for 4,090 kWh a year.");
+  await expect(roof.locator("[data-panel=solid]")).toHaveCount(8);
+  await expect(roof.locator("[data-panel=outline]")).toHaveCount(2);
+  const before = await roof.boundingBox();
+  await page.getByRole("link", { name: "Type my usage instead" }).click();
+  await expect(page.getByLabel("Yearly usage in kWh")).toBeFocused();
+  await page.getByLabel("Yearly usage in kWh").fill("8000");
+  await page.getByRole("button", { name: "Estimate size" }).click();
+  await expect(roof).toContainText("Your estimate: 16 to 19 panels");
+  await expect(roof.locator("[data-panel=solid]")).toHaveCount(16);
+  await page.getByLabel("Yearly usage in kWh").fill("60000");
+  await page.getByRole("button", { name: "Estimate size" }).click();
+  await expect(roof).toContainText("114 to 137 panels");
+  await expect(roof.locator("[data-panel=solid]")).toHaveCount(40);
+  const after = await roof.boundingBox();
+  expect(after?.height).toBe(before?.height);
+});
+
 test("the focus moves to the booked survey", async ({ page }) => {
   await page.goto(INSTALLER);
   let days = 7;

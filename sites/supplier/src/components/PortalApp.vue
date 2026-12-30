@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from "vue";
-import { grouped, openDialog, shortDate, shortMonth, type Refusal } from "@demo/core";
+import { grouped, monthName, openDialog, shortDate, shortMonth, type Refusal } from "@demo/core";
 import { CONTRACT, METER, TARIFFS } from "../domain/data";
 import type { Portal } from "../domain/portal";
 import { SIGN_DIALOG } from "../domain/dialogs";
 
-const { portal } = defineProps<{ portal: Portal }>();
+const { portal, example } = defineProps<{ portal: Portal; example: string }>();
 const readings = portal.readings();
 const highest = Math.max(...readings.map((reading) => reading.kwh));
+const unusual = readings.find((reading) => reading.unusual);
+const annualKwh = portal.shareAnnualUsage().annual_kwh;
+const wheels = [...String(annualKwh).padStart(5, "0")];
+const tariffs = computed(() => portal.compareTariffs());
 const contract = computed(() => portal.getContract());
 // Empty, so the old number cannot be sent by mistake.
 const reading = reactive<{ kwh: number | ""; date: string }>({ kwh: "", date: portal.today() });
@@ -16,7 +20,13 @@ const readingError = ref<Refusal | null>(null);
 const changeError = ref<Refusal | null>(null);
 const readingCard = ref<HTMLElement>();
 const changeCard = ref<HTMLElement>();
-const usageHeading = ref<HTMLElement>();
+const changeHeading = ref<HTMLElement>();
+
+const questions = [
+  unusual ? `Why was my ${monthName(unusual.month)} bill so high?` : "What will my next bill be?",
+  "Which tariff is cheapest for me?",
+  "Submit a meter reading",
+];
 
 const refusalOf = (result: object) => ("reason" in result ? (result as Refusal) : null);
 
@@ -54,43 +64,62 @@ async function signChange() {
 }
 function undoOffer(token: string) {
   portal.undo(token);
-  usageHeading.value?.focus();
+  changeHeading.value?.focus();
 }
 </script>
 
 <template>
-  <div class="grid">
-    <section class="card" aria-labelledby="usage-heading">
-      <h2 id="usage-heading" ref="usageHeading" tabindex="-1">Your usage</h2>
-      <p class="figure">{{ grouped(portal.annualKwh()) }} kWh <span>in the last 12 months</span></p>
-      <table>
-        <thead><tr><th scope="col">Month</th><th scope="col">kWh</th><th scope="col"><span class="visually-hidden">Compared</span></th></tr></thead>
-        <tbody>
-          <tr v-for="row in readings" :key="row.month">
-            <td class="nowrap">{{ shortMonth(row.month) }}</td>
-            <td>{{ row.kwh }} <span v-if="row.unusual" class="flag">unusually high</span></td>
-            <td class="bar-cell"><span class="bar" :class="{ unusual: row.unusual }" :style="{ width: `${(row.kwh / highest) * 100}%` }"></span></td>
-          </tr>
-        </tbody>
-      </table>
+  <div class="stack">
+    <section class="meter" aria-labelledby="meter-heading">
+      <h1 id="meter-heading">Your electricity, last 12 months</h1>
+      <div class="meter-row">
+        <div class="reading" role="img" :aria-label="`${grouped(annualKwh)} kilowatt hours`">
+          <div class="wheels"><span v-for="(digit, i) in wheels" :key="i" class="wheel">{{ digit }}</span></div>
+          <span class="unit">kWh</span>
+        </div>
+        <p>This is the one number a solar installer can ask for. It is shared only if you allow it.</p>
+      </div>
     </section>
 
-    <section class="card" aria-labelledby="contract-heading">
-      <h2 id="contract-heading">Your contract</h2>
-      <p>You are on <strong>{{ contract.tariff_name }}</strong> since {{ shortDate(CONTRACT.start) }}, with {{ contract.notice_days }} days' notice.</p>
-      <table>
-        <thead><tr><th scope="col">Tariff</th><th scope="col">Unit price (€/kWh)</th><th scope="col">Standing charge (€/month)</th></tr></thead>
-        <tbody>
-          <tr v-for="tariff in TARIFFS" :key="tariff.id">
-            <td>{{ tariff.name }}<span v-if="tariff.green"> (green)</span> <span v-if="tariff.id === contract.tariff_id" class="tag">Your tariff</span></td>
-            <td>{{ tariff.unit_price_eur_per_kwh.toFixed(3) }}</td>
-            <td>{{ tariff.standing_charge_eur_per_month.toFixed(2) }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <section id="usage" aria-labelledby="usage-heading">
+      <h2 id="usage-heading">{{ unusual ? `${monthName(unusual.month)} was unusually high` : "Your usage, month by month" }}</h2>
+      <ol class="chart">
+        <li v-for="row in readings" :key="row.month" :class="{ unusual: row.unusual }">
+          <span class="visually-hidden">{{ shortMonth(row.month) }}: {{ row.kwh }} kWh{{ row.unusual ? ", unusually high" : "" }}</span>
+          <span class="value" aria-hidden="true">{{ row.kwh }}</span>
+          <span class="bar" aria-hidden="true" :style="{ height: `${Math.round((row.kwh / highest) * 190)}px` }"></span>
+          <span aria-hidden="true">{{ shortMonth(row.month).slice(0, 3) }}</span>
+        </li>
+      </ol>
     </section>
 
-    <section ref="readingCard" class="card" aria-labelledby="reading-heading">
+    <div class="tariff-row">
+      <section id="tariffs" aria-labelledby="tariffs-heading">
+        <h2 id="tariffs-heading">{{ tariffs.saving_eur > 0 ? `${tariffs.cheapest} would cost you €${tariffs.saving_eur} less a year` : "You are on the cheapest tariff for your usage" }}</h2>
+        <p>You are on {{ contract.tariff_name }} since {{ shortDate(CONTRACT.start) }}, with {{ contract.notice_days }} days' notice.</p>
+        <div class="tariff-table" role="region" aria-labelledby="tariffs-heading" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Tariff</th><th scope="col">€ a year at your usage</th><th scope="col">€ per kWh</th><th scope="col">€ standing, monthly</th></tr></thead>
+            <tbody>
+              <tr v-for="row in tariffs.rows" :key="row.id" :class="{ current: row.current }">
+                <th scope="row">{{ row.name }}{{ row.current ? ", your tariff" : "" }}</th>
+                <td class="cost">{{ grouped(Math.round(row.eur_per_year)) }}</td>
+                <td>{{ row.unit_price_eur_per_kwh.toFixed(3) }}</td>
+                <td>{{ row.standing_charge_eur_per_month.toFixed(2) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="ask-box" aria-labelledby="ask-heading">
+        <h2 id="ask-heading">Ask the assistant</h2>
+        <button v-for="question in questions" :key="question" type="button" :data-ask="question">{{ question }}</button>
+        <p>It runs in your browser with your own AI key. No key yet? <a :href="example">See a recorded example</a>.</p>
+      </section>
+    </div>
+
+    <div class="grid">
+    <section id="reading" ref="readingCard" class="card" aria-labelledby="reading-heading">
       <h2 id="reading-heading">Meter reading</h2>
       <div v-for="pending in portal.pendingReadings" :key="pending.undo_token" data-testid="pending-reading">
         <p class="result" tabindex="-1">{{ grouped(pending.index_kwh) }} kWh on {{ shortDate(pending.date) }} is <strong>pending</strong>.</p>
@@ -108,7 +137,7 @@ function undoOffer(token: string) {
     </section>
 
     <section ref="changeCard" class="card" aria-labelledby="change-heading">
-      <h2 id="change-heading">Change tariff</h2>
+      <h2 id="change-heading" ref="changeHeading" tabindex="-1">Change tariff</h2>
       <div v-if="portal.draft" data-testid="change-draft">
         <p class="result" tabindex="-1">{{ portal.draft.tariff_name }} from {{ shortDate(portal.draft.effective_date) }}: <strong>{{ portal.draft.state === "signed" ? "signed" : "draft, not signed" }}</strong>.</p>
         <template v-if="portal.draft.state === 'draft'">
@@ -133,12 +162,6 @@ function undoOffer(token: string) {
       <p>{{ offer.sites.map((site) => `${site.label} (${grouped(site.annual_kwh)} kWh)`).join(", ") }}. Total {{ grouped(offer.total_annual_kwh) }} kWh a year, {{ offer.status }}.</p>
       <button class="quiet" type="button" @click="undoOffer(offer.undo_token)">Undo request</button>
     </section>
+    </div>
   </div>
 </template>
-
-<style>
-.bar-cell { width: 45%; }
-.bar { display: block; height: 10px; border-radius: 2px; background: var(--brand); }
-.bar.unusual { background: #c66a00; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-</style>
