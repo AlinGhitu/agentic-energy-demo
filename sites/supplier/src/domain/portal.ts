@@ -1,4 +1,4 @@
-import { addDays, isoDate, longDate, parseIsoDate, plainCopy, refuse, type ActionLogEntry, type Refusal } from "@demo/core";
+import { addDays, grouped, isoDate, parseIsoDate, plainCopy, refuse, shortDate, type ActionLogEntry, type Refusal } from "@demo/core";
 import { CONTRACT, KWH_BY_MONTH, METER, TARIFFS, type Tariff } from "./data";
 
 export interface Reading { meter_id: string; month: string; kwh: number; source: "smart"; unusual: boolean }
@@ -107,8 +107,8 @@ export class Portal {
     if (input.meter_id !== METER.id) return refuse(`There is no meter ${input.meter_id} on this account.`, "meter_id");
     if (!parseIsoDate(input.date)) return refuse("The reading date is not a valid date.", "date");
     if (input.date > this.today()) return refuse("The reading date is in the future.", "date");
-    if (input.kwh < METER.last_index_kwh) return refuse(`The meter already showed ${METER.last_index_kwh} kWh, so a lower number cannot be right.`, "kwh");
-    if (input.kwh > METER.last_index_kwh + MAX_INDEX_JUMP_KWH) return refuse(`That is more than ${MAX_INDEX_JUMP_KWH} kWh above the last reading of ${METER.last_index_kwh} kWh. Please check the number.`, "kwh");
+    if (input.kwh < METER.last_index_kwh) return refuse(`The meter already showed ${grouped(METER.last_index_kwh)} kWh, so a lower number cannot be right.`, "kwh");
+    if (input.kwh > METER.last_index_kwh + MAX_INDEX_JUMP_KWH) return refuse(`That is more than ${grouped(MAX_INDEX_JUMP_KWH)} kWh above the last reading of ${grouped(METER.last_index_kwh)} kWh. Please check the number.`, "kwh");
     if (this.pendingReadings.length) return refuse("A reading is already pending. Undo it on the page first.");
     const reading: PendingReading = { undo_token: this.nextId("reading"), meter_id: input.meter_id, index_kwh: input.kwh, date: input.date, status: "pending" };
     this.pendingReadings.push(reading);
@@ -136,10 +136,11 @@ export class Portal {
       ok: true,
       rows: {
         "New tariff": tariff.name,
-        "Starts on": longDate(this.draft.effective_date),
+        "Starts on": shortDate(this.draft.effective_date),
         "Unit price": `€${tariff.unit_price_eur_per_kwh.toFixed(3)} per kWh`,
         "Standing charge": `€${tariff.standing_charge_eur_per_month.toFixed(2)} per month`,
         "Contract length": tariff.contract_months ? `${tariff.contract_months} months` : "No minimum",
+        [`Yearly cost at ${grouped(this.annualKwh())} kWh`]: `€${this.yearlyCost(tariff.id)}, now €${this.yearlyCost(this.contract.tariff_id)}`,
       },
     };
   }
@@ -180,11 +181,21 @@ export class Portal {
 
   /** The only data another site can read. */
   shareAnnualUsage(): { annual_kwh: number } {
-    return { annual_kwh: this.readings().reduce((sum, reading) => sum + reading.kwh, 0) };
+    return { annual_kwh: this.annualKwh() };
+  }
+
+  annualKwh(): number {
+    return this.readings().reduce((sum, reading) => sum + reading.kwh, 0);
   }
 
   earliestChange(): string {
     return isoDate(addDays(this.now(), this.contract.notice_days));
+  }
+
+  /** What a tariff costs this customer in a year, such as "1,210.61". */
+  private yearlyCost(tariffId: string): string {
+    const cost = this.estimateCost({ monthly_kwh: this.annualKwh() / 12, tariff_ids: [tariffId] })[0]!;
+    return cost.eur_per_year.toLocaleString("en-US", { minimumFractionDigits: 2 });
   }
 
   private changeProblem(tariffId: string, date: string): Refusal | null {
@@ -194,7 +205,7 @@ export class Portal {
     if (!parseIsoDate(date)) return refuse("The start date is not a valid date.", "effective_date");
     const earliest = this.earliestChange();
     const latest = isoDate(addDays(this.now(), MAX_CHANGE_DAYS));
-    if (date < earliest || date > latest) return refuse(`The change can start between ${earliest} and ${latest}.`, "effective_date");
+    if (date < earliest || date > latest) return refuse(`The change can start between ${shortDate(earliest)} and ${shortDate(latest)}.`, "effective_date");
     return null;
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import site from "../agent/site.json";
-import { installerActions } from "../src/domain/actions";
+import { installerActions, SUMMARIES } from "../src/domain/actions";
 import { DISCLAIMER, Installer } from "../src/domain/installer";
 
 // A Tuesday.
@@ -13,6 +13,17 @@ describe("system size", () => {
       annual_kwh: 4090, kwp_from: 3.4, kwp_to: 4.1, panels_from: 8, panels_to: 10, disclaimer: DISCLAIMER,
     });
     expect(installer().estimateSystemSize({ annual_kwh: 0 })).toMatchObject({ ok: false });
+  });
+});
+
+describe("size card", () => {
+  it("shows the assistant's estimate and keeps it after a refused one", () => {
+    const i = installer();
+    const estimate = installerActions(i).find((a) => a.name === "estimate_system_size")!.execute;
+    estimate({ annual_kwh: 4090 });
+    estimate({ annual_kwh: 0 });
+    expect(i.estimate).toMatchObject({ annual_kwh: 4090, kwp_from: 3.4 });
+    expect(i.estimateFrom).toBe("assistant");
   });
 });
 
@@ -36,5 +47,6 @@ describe("site survey", () => {
 it("publishes exactly the registered actions", () => {
   const actions = installerActions(installer());
   expect(actions.map((a) => a.name).sort()).toEqual([...site.actions].sort());
+  expect(Object.keys(SUMMARIES).sort()).toEqual([...site.actions].sort());
   expect(actions.filter((a) => a.effect !== "read").map((a) => a.name)).toEqual(["request_site_survey"]);
 });

@@ -16,6 +16,24 @@ export function parseIsoDate(value: string): Date | null {
   return isoDate(date) === value ? date : null;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2027-01-19" as "19 Jan 2027". Anything that is not a real day stays as it is. */
+export function shortDate(value: string): string {
+  const date = parseIsoDate(value);
+  return date ? `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}` : value;
+}
+
+/** "2026-02" as "Feb 2026". */
+export function shortMonth(value: string): string {
+  return shortDate(`${value}-01`).replace(/^1 /, "");
+}
+
+/** 4090 as "4,090". */
+export function grouped(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
 export function longDate(value: string): string {
   const date = parseIsoDate(value);
   return date

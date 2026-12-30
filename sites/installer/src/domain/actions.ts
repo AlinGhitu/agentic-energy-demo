@@ -1,4 +1,4 @@
-import { NO_INPUT, type ActionDefinition, type DialogWords } from "@demo/core";
+import { grouped, NO_INPUT, shortDate, type ActionDefinition, type DialogWords, type Summaries } from "@demo/core";
 import type { Installer } from "./installer";
 
 export const SURVEY_DIALOG: DialogWords = {
@@ -20,7 +20,7 @@ export function installerActions(installer: Installer): ActionDefinition[] {
     },
     {
       name: "estimate_system_size",
-      description: "Work out a rough system size in kWp and number of panels for a yearly usage. Use it for every size instead of calculating.",
+      description: "Work out a rough system size in kWp and number of panels for a yearly usage, and show them on the page. Use it for every size instead of calculating.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -28,7 +28,7 @@ export function installerActions(installer: Installer): ActionDefinition[] {
         required: ["annual_kwh"],
         properties: { annual_kwh: { type: "number", minimum: 1, maximum: 1000000, description: "Yearly usage in kWh, from the visitor or the supplier." } },
       },
-      execute: (args) => installer.estimateSystemSize(args),
+      execute: (args) => installer.showEstimate(args, "assistant"),
     },
     {
       name: "request_site_survey",
@@ -47,3 +47,10 @@ export function installerActions(installer: Installer): ActionDefinition[] {
     },
   ];
 }
+
+/** The page's log in the visitor's words. */
+export const SUMMARIES: Summaries = {
+  get_installer_info: () => "Read the services and the days a survey can be booked.",
+  estimate_system_size: (args, size) => `Estimated ${size.kwp_from} to ${size.kwp_to} kWp for ${grouped(args.annual_kwh)} kWh a year.`,
+  request_site_survey: (_args, survey) => `Booked a survey for ${shortDate(survey.preferred_date)} (${survey.contact_label}).`,
+};

@@ -1,4 +1,4 @@
-import { NO_INPUT, type ActionDefinition } from "@demo/core";
+import { grouped, NO_INPUT, shortDate, type ActionDefinition, type Summaries } from "@demo/core";
 import { METER, TARIFFS } from "./data";
 import type { Portal } from "./portal";
 
@@ -119,3 +119,18 @@ export function supplierActions(portal: Portal): ActionDefinition[] {
     { ...SHARE_ANNUAL_USAGE, execute: () => portal.shareAnnualUsage() },
   ];
 }
+
+/** The page's log in the visitor's words. */
+export const SUMMARIES: Summaries = {
+  list_tariffs: () => "Read the tariff list.",
+  estimate_cost: (args) => `Compared tariff costs at ${grouped(args.monthly_kwh)} kWh a month.`,
+  get_consumption: () => "Read your monthly usage.",
+  project_next_bill: (_args, bill) => `Estimated your next bill: €${bill.eur.toFixed(2)}.`,
+  get_invoices: () => "Read your invoices.",
+  get_contract: () => "Read your contract.",
+  submit_meter_reading: (_args, reading) => `Submitted a reading of ${grouped(reading.index_kwh)} kWh for ${shortDate(reading.date)}. You can undo it.`,
+  prepare_tariff_change: (_args, draft) => `Prepared a change to ${draft.tariff_name} from ${shortDate(draft.effective_date)}. It is not signed.`,
+  request_multisite_offer: (_args, offer) => `Requested one offer for ${offer.sites.length} sites. You can undo it.`,
+  submit_tariff_change: (_args, signed) => `Signed ${signed.tariff_name}, starts ${shortDate(signed.effective_date)}.`,
+  share_annual_usage: (_args, usage) => `Read your yearly usage: ${grouped(usage.annual_kwh)} kWh.`,
+};

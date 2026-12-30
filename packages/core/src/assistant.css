@@ -20,7 +20,7 @@
 
 .assistant-panels {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 16px;
   margin-top: 16px;
 }
@@ -28,6 +28,26 @@
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no
    empty box. */
 #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 720px; }
+
+/* Beside the chat: the agents at their own height, then the log, which scrolls. */
+.assistant-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+#agent-app.ns-composed-app .assistant-side { height: 720px; }
+#agent-app[data-dev="true"] [data-ns-slot="agents"] { flex: 2 1 0; }
+#agent-app [data-ns-slot="agents"] > .ns-agents { height: auto; }
+#agent-app .ns-anode .ns-aname { white-space: normal; overflow-wrap: anywhere; }
+#activity { flex: 1 1 0; min-height: 160px; overflow: auto; border: 1px solid var(--ns-border); border-radius: 12px; padding: 12px; background: var(--ns-bg); }
+.activity h3 { margin: 0 0 8px; font-size: 16px; }
+.activity p { margin: 0; overflow-wrap: anywhere; }
+.activity ol { list-style: none; margin: 0; padding: 0; }
+.activity li + li { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ns-border); }
+.activity time, .activity summary { color: var(--muted); font-size: 14px; }
+.activity pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+/* The runtime's fields have a border that is hard to see, and its own small text. */
+#agent-app :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { border-color: var(--field); }
+#agent-app :is(button, input, select, textarea) { font-family: inherit; }
+#agent-app :is(.ns-settings, .ns-hint, .ns-in-use, .ns-key-providers small) { font-size: 14px; }
+#agent-app .ns-settings-body :is(input, select, button) { font-size: 16px; }
 /* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
    --ns-bg, or bot replies lose their bubble. */
 #agent-app .ns-chat { background: var(--ns-bg); }
@@ -71,6 +91,8 @@
    "Always allow" breaks onto two lines. Keep each label whole and wrap the row. */
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
+/* A standing permission should not look like the plain answer. */
+#agent-app .ns-consent-actions button[data-d="always"] { background: #fff; color: var(--ns-primary); border: 1px solid currentColor; }
 
 /* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
    Site h2 rules reach the heading, and the two buttons touch. A right margin keeps
@@ -88,8 +110,24 @@ body > dialog button { margin-right: 8px; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
-  .assistant-panels { grid-template-columns: 1fr; }
+  .assistant-panels { grid-template-columns: minmax(0, 1fr); }
+  #agent-app.ns-composed-app .assistant-side { height: auto; }
+  #agent-app[data-dev="true"] [data-ns-slot="agents"] { flex: none; height: 480px; }
+  #activity { flex: none; max-height: 400px; }
+  /* Large enough to tap. */
+  #agent-app :is(.ns-settings-body button, .ns-settings-body input, .ns-settings-body select, .ns-key-providers a, .ns-consent-actions button, .ns-inputbar button, .ns-inputbar input) { min-height: 44px; }
+  #agent-app .ns-settings summary { padding-block: 12px; }
+  #agent-app .ns-consent-actions button { flex: 1 1 auto; padding-inline: 10px; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
+}
+
+/* The three answers stay together: in one row, or all stacked. */
+@media (max-width: 360px) {
+  #agent-app .ns-consent-actions { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #agent-app *, #agent-app *::before, #agent-app *::after { animation: none !important; transition: none !important; }
 }

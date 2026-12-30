@@ -1,7 +1,15 @@
 ---
+import "@demo/core/base.css";
+import "@demo/core/assistant.css";
+import ActivityLog from "@demo/core/ActivityLog.vue";
 import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
 import config from "../../../../site.config.json";
+import InstallerApp from "../components/InstallerApp.vue";
+import { Installer } from "../domain/installer";
 const { name } = config.installer;
+// The build writes the page's structure, so nothing moves when main.ts replaces it. Until
+// then it is inert, because its forms do not work yet.
+const installer = new Installer(import.meta.env.PUBLIC_SUPPLIER_PAGE);
 ---
 <!doctype html>
 <html lang="en" style="--brand: #8a3f12">
@@ -13,14 +21,19 @@ const { name } = config.installer;
     <title>{name}</title>
   </head>
   <body>
-    <p class="demo-label">Demo site. The company and every figure are invented.</p>
     <header>
-      <h1>{name}</h1>
-      <p>Roof solar, sized from the electricity you really use. <a href="#assistant">Ask the assistant</a></p>
+      <p class="demo-label">Demo site. The company and every figure are invented.</p>
+      <div class="masthead">
+        <h1>{name}</h1>
+        <p>Roof solar, sized from the electricity you used last year. <a href="#assistant">Ask the assistant</a></p>
+      </div>
     </header>
     <main>
-      <div id="installer"><p>Loading the page. It needs JavaScript.</p></div>
-      <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh." />
+      <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
+      <div id="installer" inert><InstallerApp installer={installer} /></div>
+      <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh.">
+        <div id="activity"><ActivityLog log={[]} /></div>
+      </Assistant>
     </main>
     <footer>Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
     <script src="../scripts/main.ts"></script>

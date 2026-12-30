@@ -43,10 +43,10 @@ export async function scriptModel(page: Page, replies: Reply[]): Promise<ModelRe
 export async function openWithKey(page: Page, url: string): Promise<void> {
   await page.goto(url);
   // The runtime opens its settings panel by itself while a key is missing.
-  await page.locator("#assistant-status").getByText("needs your AI provider key").waitFor();
+  await page.locator("#assistant-status").getByText("add your AI provider key").waitFor();
   await page.locator("#ns-key").fill(FAKE_KEY);
   await page.getByRole("button", { name: "Save and start" }).click();
-  await page.getByText("Assistant connected to this page.").waitFor();
+  await page.getByText("The assistant is ready.").waitFor();
 }
 
 export async function ask(page: Page, text: string): Promise<void> {
