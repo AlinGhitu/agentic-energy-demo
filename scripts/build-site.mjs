@@ -93,5 +93,5 @@ const headers = [
 await writeFile(path.join(out, "_headers"), `${headers.join("\n")}\n`);
 
 run(process.execPath, [path.join(root, "node_modules/astro/bin/astro.mjs"), "build", "--root", folder], {
-  env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", PUBLIC_SUPPLIER_PAGE: `${originOf("supplier")}/` },
+  env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", PUBLIC_SUPPLIER_PAGE: `${originOf("supplier")}/`, PUBLIC_INSTALLER_PAGE: `${originOf("installer")}/` },
 });

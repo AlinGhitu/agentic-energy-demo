@@ -2,6 +2,7 @@ import ActivityLog from "@demo/core/ActivityLog.vue";
 import { registerLogged, startAssistant } from "@demo/core";
 import { createApp, reactive } from "vue";
 import InstallerApp from "../components/InstallerApp.vue";
+import RoofDrawing from "../components/RoofDrawing.vue";
 import { installerActions, SUMMARIES, SURVEY_DIALOG } from "../domain/actions";
 import { Installer } from "../domain/installer";
 
@@ -9,6 +10,7 @@ const installer = reactive(new Installer(import.meta.env.PUBLIC_SUPPLIER_PAGE)) 
 const root = document.querySelector<HTMLElement>("#installer")!;
 createApp(InstallerApp, { installer }).mount(root);
 root.inert = false;
+createApp(RoofDrawing, { installer }).mount("#roof");
 createApp(ActivityLog, { log: installer.log }).mount("#activity");
 
 void startAssistant({

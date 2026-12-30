@@ -128,6 +128,63 @@ test("the focus follows each result on the portal", async ({ page }) => {
   await expect(page.getByTestId("change-draft")).toContainText("signed");
 });
 
+test("an example question fills the chat box and sends nothing", async ({ page }) => {
+  const requests = await scriptModel(page, []);
+  await openWithKey(page, SUPPLIER);
+  await page.getByRole("button", { name: "Which tariff is cheapest for me?" }).click();
+  await expect(page.locator("#ns-input")).toBeFocused();
+  await expect(page.locator("#ns-input")).toHaveValue("Which tariff is cheapest for me?");
+  await expect(page.locator("#ns-input")).toBeInViewport();
+  await page.goto(INSTALLER);
+  await page.locator("#ns-input").waitFor();
+  await page.getByRole("link", { name: "Ask my supplier" }).click();
+  await expect(page.locator("#ns-input")).toBeFocused();
+  await expect(page.locator("#ns-input")).toHaveValue(/What system size do I need/);
+  expect(requests).toEqual([]);
+});
+
+test("the meter shows the yearly usage and links to the example", async ({ page }) => {
+  await page.goto(SUPPLIER);
+  await expect(page.getByRole("img", { name: "4,090 kilowatt hours" })).toHaveText(/04090\s*kWh/);
+  await expect(page.getByRole("heading", { name: "Steady 12 would cost you €75 less a year" })).toBeVisible();
+  await page.locator(".ask-box").getByRole("link", { name: "See a recorded example" }).click();
+  await expect(page).toHaveURL(`${INSTALLER}#example`);
+  await expect(page.getByRole("heading", { name: /Recorded example/ })).toBeInViewport();
+});
+
+test("a phone shows the whole tariff table and keeps kWh beside the meter", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(SUPPLIER);
+    const hidden = await page.getByRole("region", { name: "Tariff comparison" }).evaluate((box) => box.scrollWidth - box.clientWidth);
+    expect(hidden).toBe(0);
+    const [wheels, unit] = [await page.locator(".wheels").boundingBox(), await page.locator(".unit").boundingBox()];
+    expect(unit!.x).toBeGreaterThan(wheels!.x + wheels!.width);
+    expect(unit!.x + unit!.width).toBeLessThan(width - 32);
+  }
+});
+
+test("the roof is redrawn from the size form and stays the same size", async ({ page }) => {
+  await page.goto(INSTALLER);
+  const roof = page.locator("#roof");
+  await expect(roof).toContainText("Example: 8 to 10 panels for 4,090 kWh a year.");
+  await expect(roof.locator("[data-panel=solid]")).toHaveCount(8);
+  await expect(roof.locator("[data-panel=outline]")).toHaveCount(2);
+  const before = await roof.boundingBox();
+  await page.getByRole("link", { name: "Type my usage instead" }).click();
+  await expect(page.getByLabel("Yearly usage in kWh")).toBeFocused();
+  await page.getByLabel("Yearly usage in kWh").fill("8000");
+  await page.getByRole("button", { name: "Estimate size" }).click();
+  await expect(roof).toContainText("Your estimate: 16 to 19 panels");
+  await expect(roof.locator("[data-panel=solid]")).toHaveCount(16);
+  await page.getByLabel("Yearly usage in kWh").fill("60000");
+  await page.getByRole("button", { name: "Estimate size" }).click();
+  await expect(roof).toContainText("114 to 137 panels");
+  await expect(roof.locator("[data-panel=solid]")).toHaveCount(40);
+  const after = await roof.boundingBox();
+  expect(after?.height).toBe(before?.height);
+});
+
 test("the focus moves to the booked survey", async ({ page }) => {
   await page.goto(INSTALLER);
   let days = 7;
@@ -140,25 +197,30 @@ test("the focus moves to the booked survey", async ({ page }) => {
 });
 
 for (const url of [SUPPLIER, INSTALLER]) {
-  test(`${url} does not jump while it loads on a phone`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    // Slow scripts, so the page is painted before they run.
-    await page.route("**/*.js", async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.continue();
+  for (const width of [320, 390]) {
+    test(`${url} does not jump while it loads at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      // Slow scripts and slower fonts, so the page is painted before either arrives.
+      for (const [files, delay] of [["**/*.js", 300], ["**/*.woff2", 1500]] as const) {
+        await page.route(files, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          await route.continue();
+        });
+      }
+      await page.goto(url);
+      await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
+      await page.evaluate(() => document.fonts.ready);
+      const shift = await page.evaluate(() => new Promise<number>((resolve) => {
+        let total = 0;
+        const observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) total += (entry as unknown as { value: number }).value;
+        });
+        observer.observe({ type: "layout-shift", buffered: true });
+        setTimeout(() => resolve(total), 500);
+      }));
+      expect(shift).toBeLessThan(0.1);
     });
-    await page.goto(url);
-    await expect(page.locator("#assistant-status")).toContainText("add your AI provider key");
-    const shift = await page.evaluate(() => new Promise<number>((resolve) => {
-      let total = 0;
-      const observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) total += (entry as unknown as { value: number }).value;
-      });
-      observer.observe({ type: "layout-shift", buffered: true });
-      setTimeout(() => resolve(total), 500);
-    }));
-    expect(shift).toBeLessThan(0.1);
-  });
+  }
 
   test(`${url} has no CSP violation and no WCAG A or AA finding`, async ({ page }) => {
     const errors: string[] = [];

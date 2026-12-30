@@ -29,6 +29,11 @@ export function shortMonth(value: string): string {
   return shortDate(`${value}-01`).replace(/^1 /, "");
 }
 
+/** "2026-02" as "February". */
+export function monthName(value: string): string {
+  return parseIsoDate(`${value}-01`)?.toLocaleDateString("en-GB", { month: "long" }) ?? value;
+}
+
 /** 4090 as "4,090". */
 export function grouped(value: number): string {
   return value.toLocaleString("en-US");

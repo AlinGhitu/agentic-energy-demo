@@ -1,41 +1,85 @@
 ---
 import "@demo/core/base.css";
 import "@demo/core/assistant.css";
+import "../styles/site.css";
+import { Font } from "astro:assets";
+import { grouped } from "@demo/core";
 import ActivityLog from "@demo/core/ActivityLog.vue";
 import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
 import config from "../../../../site.config.json";
+import mark from "../assets/mark.svg?url";
 import InstallerApp from "../components/InstallerApp.vue";
-import { Installer } from "../domain/installer";
+import RoofDrawing from "../components/RoofDrawing.vue";
+import { EXAMPLE_KWH, Installer, type SizeEstimate } from "../domain/installer";
 const { name } = config.installer;
 // The build writes the page's structure, so nothing moves when main.ts replaces it. Until
-// then it is inert, because its forms do not work yet.
+// then the forms are inert, because they do not work yet.
 const installer = new Installer(import.meta.env.PUBLIC_SUPPLIER_PAGE);
+const size = installer.estimateSystemSize({ annual_kwh: EXAMPLE_KWH }) as SizeEstimate;
 ---
 <!doctype html>
-<html lang="en" style="--brand: #8a3f12">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content="A fictional solar installer with agents that run in your browser." />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href={mark} />
+    <Font cssVariable="--font" preload />
     <title>{name}</title>
   </head>
   <body>
     <header>
       <p class="demo-label">Demo site. The company and every figure are invented.</p>
-      <div class="masthead">
-        <h1>{name}</h1>
-        <p>Roof solar, sized from the electricity you used last year. <a href="#assistant">Ask the assistant</a></p>
+      <div class="sun">
+        <div class="wrap masthead">
+          <p class="site-name"><img src={mark} alt="" width="32" height="32" />{name}</p>
+          <nav aria-label="Page">
+            <a href="#size">System size</a>
+            <a href="#survey">Site survey</a>
+            <a class="button" href="#assistant">Ask the assistant</a>
+          </nav>
+        </div>
       </div>
     </header>
     <main>
-      <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
-      <div id="installer" inert><InstallerApp installer={installer} /></div>
-      <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh.">
-        <div id="activity"><ActivityLog log={[]} /></div>
-      </Assistant>
+      <div class="sun">
+        <div class="wrap hero">
+          <div class="hero-text">
+            <h1>Size your solar roof with one number</h1>
+            <p>With your permission, our assistant asks your energy supplier how many kWh you used last year.</p>
+            <div class="actions">
+              <a class="button" href="#assistant" data-ask="What system size do I need? Ask my supplier for my yearly usage.">Ask my supplier</a>
+              <a href="#annual-kwh">Type my usage instead</a>
+            </div>
+          </div>
+          <div id="roof"><RoofDrawing installer={installer} /></div>
+        </div>
+      </div>
+      <div class="wrap">
+        <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
+        <section id="example" class="example" aria-labelledby="example-heading">
+          <h2 id="example-heading">Recorded example: from one number to a roof</h2>
+          <div class="example-talk">
+            <p class="example-ask">The visitor asks <strong>“What system size do I need?”</strong></p>
+            <div class="example-consent">
+              <h3>Contact {config.supplier.name} on your behalf?</h3>
+              <p>“What was the annual electricity usage in kWh? Only that number is needed.”</p>
+              <p><strong>The visitor chose Allow.</strong></p>
+            </div>
+          </div>
+          <ol class="steps">
+            <li><p class="label">From the supplier</p><p class="number">{grouped(EXAMPLE_KWH)} kWh</p><p>Usage in the last 12 months. The only number shared.</p></li>
+            <li><p class="label">For the roof</p><p class="number">{size.kwp_from} to {size.kwp_to} kWp</p><p>The system size that covers it.</p></li>
+            <li><p class="label">In panels</p><p class="number">{size.panels_from} to {size.panels_to}</p><p>A demo estimate. A survey gives the real size.</p></li>
+          </ol>
+        </section>
+        <div id="installer" inert><InstallerApp installer={installer} /></div>
+        <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh." example="#example">
+          <div id="activity"><ActivityLog log={[]} /></div>
+        </Assistant>
+      </div>
     </main>
-    <footer>Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
+    <footer class="wrap">Nothing here is a real offer. <a href="/agent-manifest.json">Agent manifest</a></footer>
     <script src="../scripts/main.ts"></script>
   </body>
 </html>

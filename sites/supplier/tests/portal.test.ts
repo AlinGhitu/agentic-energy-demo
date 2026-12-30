@@ -22,6 +22,22 @@ describe("tariffs", () => {
   });
 });
 
+describe("tariffs at the customer's own usage", () => {
+  it("puts the cheapest first and rounds its saving from exact costs", () => {
+    // 4090 * 0.285 + 82.80 = 1248.45 and 4090 * 0.262 + 102 = 1173.58, so 74.87 less
+    const { rows, cheapest, saving_eur } = portal().compareTariffs();
+    expect(rows.map((row) => [row.id, row.eur_per_year, row.current])).toEqual([
+      ["fixed-12", 1173.58, false], ["plus-12", 1175.51, false], ["green-12", 1210.61, false], ["flex", 1248.45, true],
+    ]);
+    expect([cheapest, saving_eur]).toEqual(["Steady 12", 75]);
+  });
+  it("has no saving on the cheapest tariff", () => {
+    const p = portal();
+    p.contract.tariff_id = "fixed-12";
+    expect(p.compareTariffs().saving_eur).toBe(0);
+  });
+});
+
 describe("usage", () => {
   it("flags only February and shares only the yearly sum, in every month of the year", () => {
     for (let month = 0; month < 12; month += 1) {

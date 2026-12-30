@@ -2,10 +2,10 @@
 import { nextTick, reactive, ref, watch } from "vue";
 import { grouped, openDialog, shortDate, type Refusal } from "@demo/core";
 import { SURVEY_DIALOG } from "../domain/actions";
-import type { Installer } from "../domain/installer";
+import { EXAMPLE_KWH, type Installer } from "../domain/installer";
 
 const { installer } = defineProps<{ installer: Installer }>();
-const annualKwh = ref(3500);
+const annualKwh = ref(EXAMPLE_KWH);
 const survey = reactive({ preferred_date: "", contact_label: "" });
 const sizeError = ref<Refusal | null>(null);
 const surveyError = ref<Refusal | null>(null);
@@ -41,7 +41,7 @@ async function book() {
 
 <template>
   <div class="grid">
-    <section class="card" aria-labelledby="size-heading">
+    <section id="size" class="card" aria-labelledby="size-heading">
       <h2 id="size-heading">Rough system size</h2>
       <form @submit.prevent="estimate">
         <label for="annual-kwh">Yearly usage in kWh</label>
@@ -49,14 +49,14 @@ async function book() {
         <button>Estimate size</button>
       </form>
       <p id="size-error" class="error" role="alert">{{ sizeError?.reason }}</p>
-      <div v-if="installer.estimate" role="status">
-        <p><strong>{{ installer.estimate.kwp_from }} to {{ installer.estimate.kwp_to }} kWp</strong>, about {{ installer.estimate.panels_from }} to {{ installer.estimate.panels_to }} panels.</p>
+      <div v-if="installer.estimate" role="status" class="estimate">
+        <p><strong>{{ installer.estimate.kwp_from }} to {{ installer.estimate.kwp_to }} kWp</strong>, about {{ installer.estimate.panels_from }} to {{ installer.estimate.panels_to }} panels. <a href="#roof">See them on the roof</a></p>
         <p>For {{ grouped(installer.estimate.annual_kwh) }} kWh a year<template v-if="installer.estimateFrom === 'assistant'">, filled in by the assistant from your conversation</template>.</p>
         <p>{{ installer.estimate.disclaimer }}</p>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="survey-heading">
+    <section id="survey" class="card" aria-labelledby="survey-heading">
       <h2 id="survey-heading">Site survey</h2>
       <p v-if="installer.survey" ref="booked" tabindex="-1" data-testid="booked-survey">Survey booked for {{ shortDate(installer.survey.preferred_date) }} ({{ installer.survey.contact_label }}).</p>
       <form v-else @submit.prevent="book">
@@ -72,3 +72,9 @@ async function book() {
     </section>
   </div>
 </template>
+
+<style>
+.estimate { margin-top: 20px; }
+/* The link from the top of the page lands here, with the card's heading in view. */
+#annual-kwh { scroll-margin-top: 140px; }
+</style>

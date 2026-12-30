@@ -1,6 +1,6 @@
 {
   "front_man": "solar_advisor",
-  "theme": "#8a3f12",
+  "theme": "#14305c",
   "description": "Get a rough solar system size from your yearly usage and book a site survey.",
   "sample_queries": [
     "What system size do I need?",

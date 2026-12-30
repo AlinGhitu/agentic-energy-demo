@@ -46,7 +46,29 @@ interface Engine {
 /** public/site-actions.js, which the runtime imports, hands its registry to this hook. */
 export const ACTIONS_HOOK = "__demoRegisterActions";
 
+/**
+ * Put an example question in the chat box, without sending it. Until the chat is there, a
+ * link still goes to its own address.
+ */
+function offerQuestions(): void {
+  document.addEventListener("click", (event) => {
+    const source = (event.target as Element).closest<HTMLElement>("[data-ask]");
+    const input = document.querySelector<HTMLInputElement>("#ns-input");
+    if (!source) return;
+    if (!input) {
+      document.querySelector("#assistant")?.scrollIntoView();
+      return;
+    }
+    event.preventDefault();
+    input.value = source.dataset.ask!;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center" });
+  });
+}
+
 export async function startAssistant(options: AssistantOptions): Promise<void> {
+  offerQuestions();
   const status = document.querySelector<HTMLElement>("#assistant-status")!;
   (globalThis as Record<string, unknown>)[ACTIONS_HOOK] = options.registerActions;
   const base = new URL("/", location.href).href;
