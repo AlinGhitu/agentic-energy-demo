@@ -6,14 +6,16 @@ interface Props {
   reads?: string;
   /** A link to a recorded example, for visitors without a key. */
   example?: string;
+  /** A link to the site's privacy notice. */
+  privacy?: string;
 }
-const { heading, intro, reads = "the site data", example } = Astro.props;
+const { heading, intro, reads = "the site data", example, privacy } = Astro.props;
 ---
 <!-- The runtime fills the data-ns-slot elements. -->
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">{heading}</h2>
   <p>{intro}</p>
-  <p class="assistant-note">Your messages and {reads} the assistant reads go to the AI provider you choose. Your key is saved in this browser and sent only to that provider. The assistant asks you before doing anything that can’t be undone.</p>
+  <p class="assistant-note">Your messages and {reads} the assistant reads go to the AI provider you choose. Your key is saved in this browser and sent only to that provider. The assistant asks you before doing anything that can’t be undone.{privacy && <> <a href={privacy}>Privacy notice</a></>}</p>
   {example && <p>No key yet? <a href={example}>See a recorded example</a>.</p>}
   <p id="assistant-status" role="status">Connecting the assistant…</p>
   <div id="agent-app">

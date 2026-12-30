@@ -1,0 +1,62 @@
+---
+// The privacy notice of both sites. Check it again when the runtime in vendor/ changes what
+// it stores, or when a site starts to send anything new.
+interface Props {
+  siteName: string;
+}
+const { siteName } = Astro.props;
+const providers = [
+  ["Anthropic", "https://www.anthropic.com/legal/privacy"],
+  ["Google AI Studio", "https://ai.google.dev/gemini-api/terms"],
+  ["Groq", "https://groq.com/privacy-policy"],
+  ["OpenAI", "https://openai.com/policies/privacy-policy/"],
+  ["OpenRouter", "https://openrouter.ai/privacy"],
+  ["Otari", "https://otari.ai/privacy"],
+];
+---
+<article class="notice">
+  <h1>Privacy notice</h1>
+  <p>{siteName} is a fictional company on a demo site. The site has no accounts, no analytics and no ads, and it has no server that receives what you type.</p>
+
+  <h2>What you type in the forms</h2>
+  <p>It stays on this page and is gone when you reload or close it. The one exception is the assistant: if you use it, it can send what you submitted to your AI provider. It cannot read what you have not submitted. You never need to enter real personal details, so please don’t.</p>
+
+  <h2>What you tell the assistant</h2>
+  <p>The assistant runs in your browser. Your messages, and what the assistant reads on the page to answer them, go straight from your browser to the AI provider you choose. This site does not receive them. The conversation is not saved in your browser.</p>
+  <p>The provider handles them under its own terms, and may charge you for them:</p>
+  <ul>
+    {providers.map(([name, url]) => <li><a href={url}>{name}</a></li>)}
+  </ul>
+  <p>If you enter another provider’s address in the settings, that provider’s terms apply.</p>
+
+  <slot />
+
+  <h2>What stays in this browser</h2>
+  <p>If you set up the assistant, your browser saves your AI key, provider, model and display choices for this site. The key is sent only to that provider. This site sets no cookies.</p>
+  <button type="button" class="button" id="delete-saved">Delete saved data</button>
+  <p id="delete-result" role="status"></p>
+  <p>The button deletes the key and settings that your browser saved for this site. It does not cancel the key or delete anything your provider keeps. For that, use your account with the provider.</p>
+
+  <h2>Hosting</h2>
+  <p>Cloudflare delivers this site’s files, so it receives your IP address and browser details, as any web host does. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</p>
+
+  <h2>Questions</h2>
+  <p>The code is public. Ask in <a href="https://github.com/AlinGhitu/agentic-energy-demo/issues">the project’s issues on GitHub</a>, which anyone can read.</p>
+  <p>Last updated: 30 December 2026</p>
+</article>
+
+<script>
+  // The runtime keeps the setup in localStorage, a copy per tab in sessionStorage, and on a
+  // local server also in this cookie.
+  document.querySelector("#delete-saved")!.addEventListener("click", () => {
+    const result = document.querySelector("#delete-result")!;
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+      document.cookie = "nsweb_byok_profiles_v1=; Path=/; Max-Age=0; SameSite=Lax";
+      result.textContent = "Deleted. If this site is open in other tabs, close them too, because each tab keeps its own copy.";
+    } catch {
+      result.textContent = "This browser blocks saved data for this site, so there is nothing to delete.";
+    }
+  });
+</script>

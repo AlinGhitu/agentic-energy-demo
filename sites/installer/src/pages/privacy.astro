@@ -1,0 +1,15 @@
+---
+import PrivacyNotice from "@demo/core/PrivacyNotice.astro";
+import config from "../../../../site.config.json";
+import Page from "../layouts/Page.astro";
+const { supplier, installer } = config;
+---
+<Page title="Privacy notice" description="What this demo site does with what you type, and how to delete what your browser saved.">
+  <a slot="nav" href="/">Back to the site</a>
+  <main class="wrap">
+    <PrivacyNotice siteName={installer.name}>
+      <h2>Asking {supplier.name}</h2>
+      <p>The assistant can ask {supplier.name} for one number: the demo customer’s yearly usage in kWh. It shows you the question first. If you allow it, your browser loads that site’s public files, and the question goes to the AI provider you set up here, not to either site’s server. If you choose <strong>Always allow</strong>, it stops asking until you reload the page. The number is invented.</p>
+    </PrivacyNotice>
+  </main>
+</Page>

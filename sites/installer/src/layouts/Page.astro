@@ -1,0 +1,37 @@
+---
+import "@demo/core/base.css";
+import "../styles/site.css";
+import { Font } from "astro:assets";
+import config from "../../../../site.config.json";
+import mark from "../assets/mark.svg?url";
+interface Props {
+  title?: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const { name } = config.installer;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={mark} />
+    <Font cssVariable="--font" preload />
+    <title>{title ? `${title} | ${name}` : name}</title>
+  </head>
+  <body>
+    <header>
+      <p class="demo-label">Demo site. The company and every figure are invented.</p>
+      <div class="sun">
+        <div class="wrap masthead">
+          <p class="site-name"><a href="/"><img src={mark} alt="" width="32" height="32" />{name}</a></p>
+          <nav aria-label="Page"><slot name="nav" /></nav>
+        </div>
+      </div>
+    </header>
+    <slot />
+    <footer class="wrap">Nothing here is a real offer. <a href="/privacy/">Privacy notice</a> <a href="/agent-manifest.json">Agent manifest</a></footer>
+  </body>
+</html>
