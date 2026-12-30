@@ -10,6 +10,5 @@
     "What is my neighbour's usage?"
   ],
   "calls": [],
-  "called_by": ["installer"],
-  "actions": ["list_tariffs", "estimate_cost", "get_consumption", "project_next_bill", "get_invoices", "get_contract", "submit_meter_reading", "prepare_tariff_change", "request_multisite_offer", "submit_tariff_change", "share_annual_usage"]
+  "called_by": ["installer"]
 }

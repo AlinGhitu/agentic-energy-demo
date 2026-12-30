@@ -1,10 +1,10 @@
 ---
 import "@demo/core/base.css";
-import "@demo/core/assistant.css";
+import "@demo/agent-adapter/assistant.css";
 import "../styles/site.css";
 import { Font } from "astro:assets";
-import ActivityLog from "@demo/core/ActivityLog.vue";
-import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
+import ActivityLog from "@demo/agent-adapter/ActivityLog.vue";
+import Assistant from "@demo/agent-adapter/Assistant.astro";
 import config from "../../../../site.config.json";
 import mark from "../assets/mark.svg?url";
 import PortalApp from "../components/PortalApp.vue";
@@ -41,7 +41,7 @@ const portal = new Portal();
     <main class="wrap">
       <noscript><p>This page needs JavaScript for its forms and its assistant.</p></noscript>
       <div id="portal" inert><PortalApp portal={portal} example={example} /></div>
-      <Assistant heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a tariff change." example={example}>
+      <Assistant heading="Ask about your energy" intro="Compare tariffs, find out why a bill was high, submit a reading or prepare a tariff change." reads="the demo data" example={example}>
         <div id="activity"><ActivityLog log={[]} /></div>
       </Assistant>
     </main>

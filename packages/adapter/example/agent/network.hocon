@@ -1,0 +1,40 @@
+# The integration fills the @...@ markers.
+{
+    "metadata": {
+        "description": "See the free repair slots and book one.",
+        "sample_queries": @SAMPLE_QUERIES@
+    },
+    "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
+    "max_steps": 10,
+    "cruse": { "version": 1 },
+    "commondefs": {
+        "replacement_strings": {
+            "site_name": "@SITE_NAME@",
+            "grounding_rules": """
+@GROUNDING_RULES@
+""",
+            "cruse_rules": """
+@CRUSE_RULES@
+"""
+        }
+    },
+    "tools": [
+        {
+            "name": "workshop_assistant",
+            "function": {
+                "description": "Helps visitors of @SITE_NAME@ find and book a repair slot.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "request": { "type": "string", "description": "The request in plain language." } },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are the assistant on the {site_name} website. You help visitors find and book a repair slot.
+{grounding_rules}
+{cruse_rules}
+""",
+            "tools": ["website_get_free_slots", "website_book_slot"]
+        }
+    ]
+}

@@ -1,18 +1,43 @@
 export type Effect = "read" | "write" | "irreversible";
 
-export interface ActionDefinition {
+export interface DialogWords {
+  title: string;
+  sentence: string;
+  confirm: string;
+  decline: string;
+}
+
+/** The page's own read-only check: readable rows for the dialog, or why it cannot be done. */
+export type Review = { ok: true; rows: Record<string, string> } | Refusal;
+
+export interface Confirmation extends DialogWords {
+  review: (args: any) => Review;
+}
+
+interface ActionBase {
   name: string;
+  /** Tells the agents what the action does and when to call it. */
   description: string;
-  effect: Effect;
+  /** A JSON Schema object. The runtime checks the arguments against it before execute. */
   inputSchema: Record<string, unknown>;
+  execute: (args: any) => unknown;
+  /** One sentence for the visitor's log, from a call that worked. */
+  summary?: (args: any, result: any) => string;
+}
+
+/** The site fixes each effect. An irreversible action cannot be declared without its dialog. */
+export type ActionDefinition = ActionBase &
+  ({ effect: "read" | "write" } | { effect: "irreversible"; confirm: Confirmation });
+
+/** What the runtime takes. The last two fields are for the bridge, which other sites call. */
+export interface RegisteredAction extends Omit<ActionBase, "summary"> {
+  effect: Effect;
   availability?: "bridge";
   callerOrigins?: string[];
-  // The runtime checks the arguments against inputSchema before it calls this.
-  execute: (args: any) => unknown;
 }
 
 export interface ActionRegistry {
-  register(definition: ActionDefinition): void;
+  register(definition: RegisteredAction): void;
 }
 
 export interface ActionLogEntry {
@@ -26,9 +51,6 @@ export interface ActionLogEntry {
   args: unknown;
   result: unknown;
 }
-
-/** One sentence per action, from the arguments and result of a call that worked. */
-export type Summaries = Record<string, (args: any, result: any) => string>;
 
 /** A business refusal. The site changed nothing, and the agent gets the reason. */
 export interface Refusal {
@@ -48,49 +70,14 @@ export function addToLog(log: ActionLogEntry[], entry: Omit<ActionLogEntry, "id"
   log.unshift({ id: (log[0]?.id ?? 0) + 1, time: new Date().toLocaleTimeString("en-GB"), ...entry });
 }
 
-function summarize(name: string, summaries: Summaries, args: unknown, result: unknown): string {
+export function summarize(definition: ActionDefinition, args: unknown, result: unknown): string {
   const outcome = result as { ok?: boolean; reason?: string; error?: string } | null;
   if (outcome?.error !== undefined) return `Could not finish: ${outcome.error}`;
   if (outcome?.ok === false) return `Changed nothing: ${outcome.reason}`;
-  return summaries[name]?.(args, result) ?? name;
+  return definition.summary?.(args, result) ?? definition.name;
 }
 
 /** Return plain JSON, so no caller can reach the page's live state. */
 export function plainCopy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
-}
-
-/**
- * Register actions so that each call also lands in the page's visible log.
- * The definitions stay the single source of truth for names, schemas and effects.
- */
-export function registerLogged(
-  registry: ActionRegistry,
-  definitions: ActionDefinition[],
-  log: ActionLogEntry[],
-  summaries: Summaries,
-): void {
-  for (const definition of definitions) {
-    registry.register({
-      ...definition,
-      execute: async (args: unknown) => {
-        let result: unknown;
-        try {
-          result = plainCopy(await definition.execute(args));
-          return result;
-        } catch (error) {
-          result = { error: error instanceof Error ? error.message : String(error) };
-          throw error;
-        } finally {
-          addToLog(log, {
-            summary: summarize(definition.name, summaries, args, result),
-            name: definition.name,
-            effect: definition.effect,
-            args: plainCopy(args ?? {}),
-            result,
-          });
-        }
-      },
-    });
-  }
 }

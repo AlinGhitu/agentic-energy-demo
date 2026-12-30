@@ -56,9 +56,11 @@ npm run conformance    # the challenge's Stage 1 check; give two URLs to check p
 
 - `sites/*/src/domain`: the business rules and the action definitions. Page forms and agents call the same methods.
 - `sites/*/agent`: the agent network in HOCON, and its manifest settings.
-- `packages/core`: what both sites share, such as the confirmation dialog, the action log and the prompt rules.
+- `packages/adapter`: a reusable adapter for Astro and Vue. A component declares an action, and the build
+  publishes it. It has its own [README](packages/adapter/README.md) and a small example site.
+- `packages/core`: the styles and date formats that both sites share.
 - `vendor/agentify-website`: the reference browser runtime and build scripts, copied unchanged.
-- `scripts/build-site.mjs`: writes the runtime, manifest, network JSON, bridge and `_headers`, then runs Astro.
+- `scripts/build-site.mjs`: sets the two sites' addresses and runs Astro.
 - `site.config.json`: site names and local addresses.
 
 For a public build, set `SUPPLIER_ORIGIN` and `INSTALLER_ORIGIN` to the two https origins. The host must

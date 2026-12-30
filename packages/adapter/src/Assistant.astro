@@ -1,0 +1,30 @@
+---
+interface Props {
+  heading: string;
+  intro: string;
+  /** What the assistant reads on this site, for the note about the AI provider. */
+  reads?: string;
+  /** A link to a recorded example, for visitors without a key. */
+  example?: string;
+}
+const { heading, intro, reads = "the site data", example } = Astro.props;
+---
+<!-- The runtime fills the data-ns-slot elements. -->
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">{heading}</h2>
+  <p>{intro}</p>
+  <p class="assistant-note">Your messages and {reads} the assistant reads go to the AI provider you choose. Your key is saved in this browser and sent only to that provider. The assistant asks you before doing anything that can’t be undone.</p>
+  {example && <p>No key yet? <a href={example}>See a recorded example</a>.</p>}
+  <p id="assistant-status" role="status">Connecting the assistant…</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div class="assistant-side">
+        <div data-ns-slot="agents"></div>
+        <slot />
+      </div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>

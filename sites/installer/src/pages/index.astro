@@ -1,11 +1,11 @@
 ---
 import "@demo/core/base.css";
-import "@demo/core/assistant.css";
+import "@demo/agent-adapter/assistant.css";
 import "../styles/site.css";
 import { Font } from "astro:assets";
 import { grouped } from "@demo/core";
-import ActivityLog from "@demo/core/ActivityLog.vue";
-import Assistant from "../../../../packages/core/src/astro/Assistant.astro";
+import ActivityLog from "@demo/agent-adapter/ActivityLog.vue";
+import Assistant from "@demo/agent-adapter/Assistant.astro";
 import config from "../../../../site.config.json";
 import mark from "../assets/mark.svg?url";
 import InstallerApp from "../components/InstallerApp.vue";
@@ -74,7 +74,7 @@ const size = installer.estimateSystemSize({ annual_kwh: EXAMPLE_KWH }) as SizeEs
           </ol>
         </section>
         <div id="installer" inert><InstallerApp installer={installer} /></div>
-        <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh." example="#example">
+        <Assistant heading="Ask about solar" intro="Get a system size from your real usage. With your permission, the assistant asks your energy supplier for one number: your annual kWh." reads="the demo data" example="#example">
           <div id="activity"><ActivityLog log={[]} /></div>
         </Assistant>
       </div>

@@ -2,8 +2,8 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "noEmit": true, "types": ["node"], "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "paths": { "@demo/core": ["./packages/core/src/index.ts"] }
+    "paths": { "@demo/core": ["./packages/core/src/index.ts"], "@demo/agent-adapter": ["./packages/adapter/src/index.ts"], "@demo/agent-adapter/vue": ["./packages/adapter/src/vue.ts"] }
   },
-  "include": ["packages/*/src/**/*", "sites/*/src/**/*", "sites/*/tests/**/*", "tests/**/*", "*.ts"],
-  "exclude": ["**/dist", "**/.generated"]
+  "include": ["packages/*/tests/**/*", "packages/*/example/src/**/*", "packages/*/src/**/*", "sites/*/src/**/*", "sites/*/tests/**/*", "tests/**/*", "*.ts"],
+  "exclude": ["**/dist"]
 }

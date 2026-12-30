@@ -1,10 +1,10 @@
 import vue from "@astrojs/vue";
+import agents from "@demo/agent-adapter/astro";
 import { defineConfig, fontProviders } from "astro/config";
+import { agentOptions } from "../../scripts/site-options.mjs";
 
-// scripts/build-site.mjs fills .generated with the runtime and the published agent files.
 export default defineConfig({
-  publicDir: "./.generated",
-  integrations: [vue()],
+  integrations: [vue(), agents(agentOptions("installer"))],
   fonts: [{
     provider: fontProviders.local(),
     name: "Archivo",

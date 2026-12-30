@@ -1,13 +1,7 @@
 // Mounts the reference browser runtime. Adapted from templates/site.js of the
 // agentify-website skill (Apache-2.0, see vendor/agentify-website/LICENSE).
-import { addToLog, type ActionLogEntry, type ActionRegistry, type Effect } from "./actions";
-
-export interface DialogWords {
-  title: string;
-  sentence: string;
-  confirm: string;
-  decline: string;
-}
+import { addToLog, type ActionLogEntry, type ActionRegistry, type DialogWords, type Effect } from "./actions";
+import { pageActions, type PageActions } from "./page-actions";
 
 export interface ReviewItem {
   action: string;
@@ -16,16 +10,12 @@ export interface ReviewItem {
   arguments: Record<string, unknown>;
 }
 
-export type ReviewDetails = { refusal: string } | { rows: Record<string, string> };
-
 export interface AssistantOptions {
   greeting: string;
-  registerActions: (registry: ActionRegistry) => void;
-  dialogs: Record<string, DialogWords>;
-  /** The page's own read-only check for an irreversible action, as readable rows. */
-  reviewDetails: (action: string, args: Record<string, unknown>) => ReviewDetails;
-  /** The page's log. Requests to partner sites are added to it. */
+  /** The page's log. The actions and the requests to partner sites are added to it. */
   log: ActionLogEntry[];
+  /** Leave out to use the actions declared with declareAgentAction or useAgentAction. */
+  actions?: PageActions;
 }
 
 interface PartnerRequest {
@@ -43,8 +33,8 @@ interface Engine {
   requestConsent: (info: PartnerRequest, composition?: unknown) => Promise<string>;
 }
 
-/** public/site-actions.js, which the runtime imports, hands its registry to this hook. */
-export const ACTIONS_HOOK = "__demoRegisterActions";
+/** site-actions.js, which the runtime imports, hands its registry to this hook. See astro.mjs. */
+const ACTIONS_HOOK = "__agentAdapterConnect";
 
 /**
  * Put an example question in the chat box, without sending it. Until the chat is there, a
@@ -79,8 +69,9 @@ function showDeveloperView(): void {
 export async function startAssistant(options: AssistantOptions): Promise<void> {
   offerQuestions();
   showDeveloperView();
+  const actions = options.actions ?? pageActions;
   const status = document.querySelector<HTMLElement>("#assistant-status")!;
-  (globalThis as Record<string, unknown>)[ACTIONS_HOOK] = options.registerActions;
+  (globalThis as Record<string, unknown>)[ACTIONS_HOOK] = (registry: ActionRegistry) => actions.connect(registry, options.log);
   const base = new URL("/", location.href).href;
   try {
     // The runtime is served unchanged next to the page, so it must stay out of the bundle.
@@ -91,7 +82,7 @@ export async function startAssistant(options: AssistantOptions): Promise<void> {
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href,
     })) as { engine: Engine };
     const runtimeReview = engine.onActionConfirm;
-    engine.onActionConfirm = (items) => review(items, options, runtimeReview);
+    engine.onActionConfirm = (items) => review(items, actions, runtimeReview);
     const runtimeConsent = engine.onConsent;
     engine.onConsent = async (info) => {
       const answer = runtimeConsent(info);
@@ -143,21 +134,24 @@ function logPartnerRequest(log: ActionLogEntry[], info: PartnerRequest, decision
 
 async function review(
   items: ReviewItem[],
-  options: AssistantOptions,
+  actions: PageActions,
   runtimeReview: Engine["onActionConfirm"],
 ): Promise<boolean> {
-  const own = (item: ReviewItem) =>
-    item.origin === location.origin && Object.hasOwn(options.dialogs, item.action);
+  const confirmation = (item: ReviewItem) => {
+    const definition = item.origin === location.origin ? actions.get(item.action) : undefined;
+    return definition?.effect === "irreversible" ? definition.confirm : undefined;
+  };
   // A bundle would skip this page's own check and details, so nothing in it runs.
-  if (items.length > 1 && items.some(own)) {
+  if (items.length > 1 && items.some(confirmation)) {
     throw new Error("Nothing ran. This action needs its own confirmation, so ask for it on its own.");
   }
   const item = items[0];
-  if (!item || !own(item)) return runtimeReview(items);
-  const details = options.reviewDetails(item.action, item.arguments);
+  const words = item && confirmation(item);
+  if (!words) return runtimeReview(items);
+  const check = words.review(item.arguments);
   // A dialog would offer a button that cannot work. The agent gets the reason instead.
-  if ("refusal" in details) throw new Error(details.refusal);
-  const confirmed = await openDialog(options.dialogs[item.action]!, details.rows, item);
+  if (!check.ok) throw new Error(check.reason);
+  const confirmed = await openDialog(words, check.rows, item);
   keepFocusInChat();
   return confirmed;
 }
