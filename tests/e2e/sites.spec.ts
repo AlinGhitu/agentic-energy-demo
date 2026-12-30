@@ -164,6 +164,28 @@ test("a phone shows the whole tariff table and keeps kWh beside the meter", asyn
   }
 });
 
+for (const [url, agents] of [[SUPPLIER, 4], [INSTALLER, 3]] as const) {
+  test(`${url} shows every agent and tool in full in the developer view`, async ({ page }) => {
+    await page.goto(url);
+    await page.locator("#agent-app .ns-devtoggle").click();
+    const graph = page.locator("#ns-graph");
+    await expect(graph).toBeInViewport();
+    await expect(graph.locator(".ns-tbox.agent")).toHaveCount(agents);
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const hidden = await page.locator(".ns-dev").evaluate((view) => {
+        // A box that scrolls or clips would hide a part. The log at the end must show too.
+        const boxes = [view, ...view.querySelectorAll("#ns-graph, #ns-log, .ns-tbox")];
+        const clipped = boxes.filter((box) => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1);
+        return { clipped: clipped.map((box) => box.textContent), page: document.documentElement.scrollWidth - innerWidth };
+      });
+      expect(hidden).toEqual({ clipped: [], page: 0 });
+    }
+    const { violations } = await new AxeBuilder({ page }).include(".ns-dev").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+  });
+}
+
 test("the roof is redrawn from the size form and stays the same size", async ({ page }) => {
   await page.goto(INSTALLER);
   const roof = page.locator("#roof");
